@@ -25,7 +25,14 @@ jobs:
           hugo-version: '0.171.2'
           extended: true
 
+      - name: Setup Dart Sass
+        run: |
+          sudo snap install dart-sass
+          sass --version
+
       - name: Build
+        env:
+          PATH: ${{ env.PATH }}:/snap/bin
         run: hugo --minify
 
       - uses: actions/upload-pages-artifact@v3
