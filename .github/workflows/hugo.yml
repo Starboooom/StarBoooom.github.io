@@ -28,11 +28,10 @@ jobs:
       - name: Setup Dart Sass
         run: |
           sudo snap install dart-sass
+          sudo ln -s /snap/bin/dart-sass /usr/local/bin/sass
           sass --version
 
       - name: Build
-        env:
-          PATH: ${{ env.PATH }}:/snap/bin
         run: hugo --minify
 
       - uses: actions/upload-pages-artifact@v3
