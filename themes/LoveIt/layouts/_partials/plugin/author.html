@@ -1,0 +1,40 @@
+{{- /*
+    Render the authors of a post byline (see function/authors.html),
+    separated by commas like the tags.
+
+    Options:
+    - Page: the post.
+    - Params: the post parameters merged with params.page.
+    - Lazy: false loads the avatars at once, as in plugin/img.html.
+
+    An author with a link is a link, another author a span. Without an
+    avatar, the user icon is shown.
+*/ -}}
+{{- range $index, $author := dict "Page" .Page "Params" .Params | partial "function/authors.html" -}}
+    {{- /* A plain space, so that the byline can wrap between authors. */ -}}
+    {{- if gt $index 0 }}, {{ end -}}
+    {{- $content := $author.name -}}
+    {{- $icon := "" -}}
+    {{- with $author.avatar -}}
+        {{- /* The avatar is decorative: the author name next to it names the link. */ -}}
+        {{- $img := "" -}}
+        {{- with .URL -}}
+            {{- /* Not a resource: linked as it is, without looking it up again. */ -}}
+            {{- $loading := cond (eq $.Lazy false) "" ` loading="lazy" decoding="async"` -}}
+            {{- $img = printf `<img class="author-avatar" src="%s" alt="" width="20" height="20"%s />` (htmlEscape .) $loading -}}
+        {{- else -}}
+            {{- $img = dict "Src" .Path "Resources" .Resources "Alt" "" "Class" "author-avatar" "Width" 20 "Height" 20 "Widths" (slice 20 40 60) "Sizes" "20px" "Lazy" $.Lazy | partial "plugin/img.html" -}}
+        {{- end -}}
+        {{- $content = printf "%s%v" $img $content -}}
+    {{- else -}}
+        {{- $icon = dict "Class" "fas fa-user-circle" -}}
+    {{- end -}}
+    {{- with $author.link -}}
+        {{- partial "plugin/a.html" (dict "Class" "author" "Destination" . "Title" "Author" "Rel" "author" "Content" $content "Icon" $icon) -}}
+    {{- else -}}
+        <span class="author">
+            {{- with $icon }}{{ partial "plugin/icon.html" . }}{{ end -}}
+            {{- $content | safeHTML -}}
+        </span>
+    {{- end -}}
+{{- end -}}

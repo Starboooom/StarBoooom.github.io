@@ -1,0 +1,821 @@
+# Changelog
+
+All notable changes to LoveIt are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Before 1.0.0, a minor version (0.x.0) is released only when the minimum
+supported Hugo version rises; every other release is a patch version (0.x.y).
+Either kind may contain breaking changes; they are listed under **Changed** or
+**Removed** with what to do when upgrading. Deprecated options are removed in
+the next minor version.
+
+This file starts at 0.4.0. Older releases are described on the
+[GitHub Releases](https://github.com/dillonzq/LoveIt/releases) page.
+
+## [Unreleased]
+
+### Added
+
+- Featured image caption: `featuredImageCaption` in the front matter of a
+  post shows a caption under its featured image, in inline Markdown, for
+  example the credit of a photo with links to the photographer and the
+  source. The featured image is now a `<figure>` with the caption as its
+  `<figcaption>`; the class `featured-image` is unchanged
+  ([#1135](https://github.com/dillonzq/LoveIt/issues/1135)).
+- The site author is one `Person` in the structured data: the WebSite and
+  every post by `params.author.name` name it with the same `@id` (the root
+  URL of the site with `#person`), with `params.author.link` as its `url`
+  and the new optional `params.author.jobTitle` and `params.author.sameAs`
+  (the profile URLs of the author, such as GitHub, LinkedIn or Mastodon).
+  A post by another author, or by an author of the same name with an
+  `authorLink` of another URL, has a `Person` of its own, with the
+  `authorLink` of the post as its `url`. Pages also get a
+  `<link rel="author">` to the absolute URL of their author: the
+  `authorLink` of the page, or `params.author.link` for the site author.
+- Remark42 comments: `type = "remark42"` with the `host` of a self-hosted
+  [Remark42](https://remark42.com/) server (1.17.0 or later) loads
+  `web/embed.mjs` from that server and shows the comments of the page, kept by its permalink. The
+  comments follow the light or dark theme of the site, also when it switches,
+  and are shown in the language of the page when Remark42 has a translation
+  for it. `siteId` (`remark` by default), `locale`, `maxShownComments`,
+  `showEmailSubscription`, `showRssSubscription`, `simpleView` and `noFooter`
+  set the options of the widget. A `host` that is not the http(s) URL of a
+  server prints a build warning and shows no comments.
+- Comentario comments: with `params.page.comment.comentario` and the `url`
+  of a self-hosted [Comentario](https://comentario.app/) server, the theme
+  loads `comentario.js` from that server and shows the comments of the page
+  in a `<comentario-comments>` element. The comments follow the light or
+  dark theme of the site (switching without a reload needs Comentario 3.18.0
+  or later), use the fonts of the theme unless `noFonts = false`, and take
+  `lang`, `maxLevel`, `liveUpdate` and `cssOverride` options. A `url` that is
+  not the http(s) URL of a server prints a build warning and shows no
+  comments.
+- The [Twikoo](https://twikoo.js.org/) comment system, under
+  `params.page.comment.twikoo` or the `comment.twikoo` front matter of a page.
+  `envId` is the URL of a Twikoo server, or the ID of a Tencent CloudBase
+  environment, for which the build with the CloudBase SDK is loaded. The
+  Twikoo 2.0.20 client is bundled in `assets/lib/twikoo` and listed in the CDN
+  data files. The client is shown in the language of the page when Twikoo has
+  a translation for it and in English otherwise; `lang` chooses another one.
+  The theme gives the comment box and icon buttons of Twikoo the names that
+  screen readers need. `pageview = true` shows the page views of a post, counted by the Twikoo
+  server, in its post meta. The count appears once it loads, and stays hidden
+  if it cannot be loaded and on `localhost`, where Twikoo counts no views.
+- Page views and comment counts from Waline: `pageview = true` and
+  `comment = true` under `params.page.comment.waline` show the page views and
+  the number of comments of a post in its post meta; the comment count links
+  to the comments. Each count appears once it loads, and stays hidden if it
+  cannot be loaded. The comment count mirrors the total that the Waline widget
+  shows, changes when that total does, and is hidden while the widget reloads
+  its comments. Page views are counted while `pageview` is on, on posts, by
+  the decoded path of the page, as Valine stored them: a Waline server that
+  keeps the `Counter` table of Valine (in LeanCloud, or migrated with the
+  comments) continues the counts of pages whose stored URLs match these paths,
+  also outside ASCII, and the comments of a page carry over the same way. A
+  page visited at `.../index.html` is counted under that path, where Valine
+  dropped `index.html`.
+- `canonicalURL` in the front matter of a regular page that duplicates
+  another, such as a post first published elsewhere: the http(s) URL of the
+  original replaces the permalink of the page in `<link rel="canonical">`,
+  `og:url` and the `url` and `mainEntityOfPage` of the structured data, and
+  the page and its hreflang links are left out of the sitemap. A post shows
+  "Originally published at" with a link to the original under its title,
+  unless `linkToCanonical = false` in `params.page` or the front matter.
+  GoatCounter counts the page under its own path by default, instead of the
+  canonical one; a `path` set by the site in `window.goatcounter` still
+  applies. An empty value keeps the permalink. A value that is not the
+  http(s) URL of a page on a domain name (not an IP address, with no user or
+  fragment, Punycode for an internationalized domain name and the other
+  non-ASCII characters percent-encoded), or a nonempty value on the home
+  page, a section or a taxonomy, prints a build warning
+  (`loveit-canonical-url`) and the permalink is used.
+- A `value` field in `assets/data/deprecations.yml` deprecates a single value
+  of an option; its warning ID ends with the value, for example
+  `loveit-deprecated-params-search-type-lunr`.
+- `hiddenFromSearchEngines` in the front matter of a page, or in
+  `params.page` for every page, gives the page a
+  `<meta name="robots" content="noindex">` tag and leaves it out of
+  `sitemap.xml`, both its own entry and the `hreflang` alternates of its
+  translations.
+- `widths` and `sizes` under `params.image` set the widths of the WebP copies
+  in the `srcset` of content images and their `sizes` attribute for the whole
+  site ([#1112]). Markdown images, the `image` shortcode and featured images
+  use them; the header logo, the home page avatar and author avatars keep
+  their own. The `sizes` of the content column stay the default, and
+  `widths = []` turns the copies off.
+- Several authors of a post: `authors` in the front matter, such as
+  `authors: [alice, bob]`, replaces `author`, and the post meta shows the
+  authors separated by commas, like the tags. The new `params.authors`
+  configures the other authors of the site once, with the options of
+  `params.author` except `email`: `[params.authors.alice]` with `name`,
+  `link`, `avatar`, `jobTitle` and `sameAs`. A post sets `author` or each
+  value of `authors` to the key of an author (in any case), the name of the
+  site author or the name of an author of `params.authors`; the post shows
+  the link and the avatar of that author, and its structured data a
+  `Person` with the `@id` of the root URL with `#person-<key>`, the same on
+  every post. Several authors are a list of `Person` in the structured data
+  and one `<link rel="author">` each. With an `authors` taxonomy, an author
+  without a link links to its term page. `author` stays one author: a list
+  in it warns (`loveit-author-list`) and is shown as before.
+
+### Changed
+
+- Content images get WebP copies 480, 768, 1024, 1440 and 1920 pixels wide
+  instead of one at 800 pixels, so phones load a small copy and wide or
+  high-density screens a sharp one ([#1112]). The largest width caps the
+  copies: an image wider than it no longer lists the original file in
+  `srcset`. The `src` is the widest copy of at most 1024 pixels (the narrowest
+  copy when all are wider) instead of the original file; lightGallery still
+  opens the original. The cap and the `src` also apply to the home page avatar
+  and author avatars, which keep their own widths: an avatar wider than its
+  largest width no longer lists its original file either. A build makes up to
+  five copies per image instead of one, so a build without Hugo's resource
+  cache (`resources/_gen` by default) takes noticeably longer; later builds
+  reuse the cached copies. `widths = [480, 768, 1024]` under `params.image`
+  builds faster, but images are less sharp on high-density screens.
+  `widths = [800]` makes a single copy again, but without the original file in
+  `srcset`, so browsers load images wider than 800 pixels as an 800 pixels wide
+  copy; add a larger width to keep them sharp on wide or high-density screens.
+- Third-party libraries are served from the site by default:
+  `params.cdn.data` defaults to `""` instead of `"jsdelivr.yml"`, in the theme
+  and in the example site, so pages load the library files bundled with the
+  theme (Font Awesome, KaTeX, Mermaid, the comment system clients, ...) and
+  no library from a CDN. Set `data = "jsdelivr.yml"` (or another file in
+  `assets/data/cdn/`) under `[params.cdn]` to load them from a CDN again.
+- A site that keeps the theme styles builds without Dart Sass. The theme
+  ships its stylesheet compiled (`assets/css/dist`) and uses it unless the
+  site changes the Sass sources: an `assets/css/_override.scss` or
+  `assets/css/_custom.scss` with more than comments (a `/*! */` comment
+  counts, as Sass keeps it), another `.scss` or
+  `.sass` file under `assets/css`, or a file under
+  `assets/lib/modern-normalize`. Then Hugo compiles the styles with Dart Sass
+  as before, and if Dart Sass is missing, the error lists these files. The
+  compiled stylesheet of such a site is published as
+  `css/style.custom.min.css` instead of `css/style.min.css`. The `style`
+  shortcode still needs Dart Sass.
+- The dark style of APlayer is plain CSS: `assets/lib/aplayer/dark.scss` is
+  replaced by `dark.css`, which Hugo minifies, and a development build no
+  longer publishes a source map of it. A site that overrides the `.scss` file
+  needs to override the `.css` file instead.
+- The theme script loads the code of an optional feature only on the pages
+  that use it. `js/theme.js` holds the core and the features most pages use
+  (search, code blocks, the TOC); lightGallery, KaTeX, Mermaid, ECharts,
+  TypeIt, Mapbox, Cookie Consent and each comment system are modules of their
+  own under `js/features/`, which `js/theme.js` imports with `import()` when
+  the page uses the feature; a `<link rel="modulepreload">` lets the module
+  download beside `js/theme.js`. `js/theme.js` of the example site shrinks from
+  34.6 KB (12.2 KB gzip) to 20.1 KB (7.0 KB gzip). With `params.fingerprint`,
+  the module files carry an MD5 hash in their names: `import()` checks no
+  integrity, so the hash serves the cache only. A site with its own copy of
+  `layouts/_partials/assets.html` updates it from the theme: an older copy
+  builds `js/theme.js` without the module URLs (`LOVEIT_MODULES`), and every
+  optional feature then fails to start with an error in the console.
+- lightGallery (its scripts and style) loads only on pages whose content links
+  an image to the gallery, instead of on every page where `lightgallery` is
+  on, such as the home page, whose summaries never opened the gallery. Sharer.js loads only on pages
+  with share buttons instead of on every page where `share.enable` is on, such
+  as the home page and lists. A site's own render hook or template that writes
+  `<a class="lightgallery">` sets
+  `.Page.Store.SetInMap "contentAssets" "lightgallery" true`, as the theme's
+  image render hook does (see `docs/development.md`).
+- Code blocks hide their line numbers by default: `lineNos` under
+  `params.page.code` defaults to `false` instead of `true`, in the theme and
+  in the example site. Readers can still show them with the button in the
+  header of a code block. Set `lineNos = true` under `[params.page.code]`
+  to show them on page load again, `lineNos: true` under `code` in the
+  front matter of a page, or `{lineNos=true}` on a single code block.
+- A page shows one comment system, the one that the new
+  `params.page.comment.type` names (`"giscus"`, `"waline"`, ...), with the
+  options in its section; the sections of other comment systems are not used.
+  The front matter of a page can choose another one with `comment.type`.
+  Before, each comment system had an `enable` of its own, and a page showed
+  every one that was on, one under the other. Set `type` to the comment
+  system you use. Until 0.5.0, a page without a `type` shows the first comment
+  system with `enable` on (those turned on in its front matter first, then in
+  the order of the theme configuration), and the build warns when several are
+  on. A page without a comment system no longer has an empty comments section
+  or the button that scrolls to it.
+- The default search engine is Fuse.js: `params.search.type` defaults to
+  `"fuse"` instead of `"lunr"`. Sites that enable search without setting
+  `type` now load Fuse.js, which searches the same `index.json` in the
+  browser, needs no language library, and reads the `[params.search.fuse]`
+  options.
+- `params.search.fuse.ignoreLocation` defaults to `true`, so Fuse.js finds a
+  word anywhere in the content of a page instead of only near its start, as
+  Lunr.js did. Set it to `false` to restore the earlier ranking.
+- Waline comments take the colors of the theme in place of the green and grays
+  of Waline: links, buttons and badges use the link colors of the theme, and
+  text, backgrounds and borders follow its light and dark colors. Dates, word
+  counts, the sort order and other secondary text, and the submit button, the
+  editor placeholder and the notice on a comment awaiting moderation, now keep
+  at least 4.5:1 contrast in both themes, with the default colors and with
+  other colors set as opaque values in the SCSS variables. Where a color is a
+  CSS variable (`var()`) or translucent, its contrast cannot be computed at
+  build time, and the text keeps the colors of the site, on the page
+  background. Sites that set `--waline-*` custom properties on `:root` or
+  `body` need to set them on `#waline` and `[theme=dark] #waline` instead, in
+  `assets/css/_custom.scss`. The editor and the nickname, email and website
+  fields show a focus outline in the link color.
+- Waline is upgraded to 3.16.3 in `assets/lib/waline` and the CDN data files.
+  It names its edit and delete buttons for screen readers, makes the sort
+  order, reactions and star rating usable from the keyboard, ignores a second
+  click on the submit button while a comment is sent, and fixes a crash when
+  a required field is not shown.
+- DOMPurify, which sanitizes the replies of Mastodon comments, is upgraded to
+  3.5.1 in `assets/lib/dompurify` and the CDN data files. It fixes several
+  ways to get a template expression past `SAFE_FOR_TEMPLATES` and hardens
+  `IN_PLACE` sanitization; neither option is used by the theme, so the
+  replies are kept as before.
+- Outside the `production` environment, such as a staging build with
+  `hugo --environment staging`, every page and alias redirect has
+  `<meta name="robots" content="noindex, nofollow">`, so search engines that
+  crawl a preview deployment keep it out of their results. `robots.txt` still
+  lets them crawl it, so that they can read the tag, and does not link the
+  sitemap. Deploy only `production` builds, Hugo's default for `hugo`, as the
+  public site, and protect previews with a password on the host when even
+  their URLs and files such as images must stay private.
+- The obsolete `<meta name="robots" content="noodp">` is gone: in the
+  `production` environment, pages that search engines may index have no
+  robots meta tag.
+- Alias redirects are rendered by the `layouts/alias.html` of the theme,
+  which adds the robots meta tag above; a `layouts/alias.html` in your
+  project still takes precedence.
+- The repository locks Hugo 0.171.0 (standard edition) for development and
+  CI; the minimum supported version is unchanged. Image processing checks the
+  Hugo version before `hugo.IsExtended`, which Hugo 0.171.0 deprecates.
+- An author of a post other than the site author, without a link of its
+  own, has no link in the post meta: it showed the link of the site author,
+  or the home page. Only the site author falls back to the home page. Add
+  the author to `params.authors` with its `link` to link it.
+
+### Deprecated
+
+- `params.page.comment.<name>.enable` of each comment system, and
+  `comment.<name>.enable` in the front matter. Each warns until 0.5.0; set
+  `params.page.comment.type = "<name>"` (or `comment.type: <name>` in the
+  front matter) instead. A page that hides a comment system with
+  `comment.<name>.enable: false` keeps it hidden until then; remove it, and
+  set `comment: false` where the page should have no comments, or
+  `comment.type` to show another comment system. For Valine, which is
+  removed, set the type to another comment system.
+- `params.search.type = "lunr"`. It searches with Fuse.js and warns until
+  0.5.0. Set it to `"fuse"`, or remove it where the inherited type is Fuse.js
+  (a language-level `type` otherwise falls back to the site-level one); or
+  choose `"algolia"` or `"pagefind"`.
+- `authorLink` and `authorAvatar` in the front matter, and
+  `params.page.authorLink` and `params.page.authorAvatar`. Each warns until
+  0.5.0; add the author to `params.authors` with its `link` and `avatar`, and
+  set `author` to its key. Until then, `authorLink` (also from `params.page`)
+  and `authorAvatar` of the front matter are still the link and the avatar of
+  the one author of a page, and are ignored on a page with `authors`;
+  `params.page.authorAvatar` has no effect, as before.
+
+### Removed
+
+- The Valine comment system: LeanCloud, which stores its comments, shuts down
+  on January 12, 2027. A page with `type = "valine"` shows no comments and no
+  page views, and the build warns (`loveit-comment-valine`). Export your
+  comments before that date and set `params.page.comment.type` to another
+  comment system; Twikoo and Waline can import the comments of Valine. Its
+  files (`assets/lib/valine`, with the emoji data), the `valineJS` entry of
+  the CDN data files and the `valineLang` and `valinePlaceholder` translation
+  keys are gone. Sites that override these keys or reference those files need
+  to drop them.
+- Lunr.js, with its language files, the Japanese and Thai segmenters and the
+  Chinese segmentit build (`assets/lib/lunr`), the `lunrJS` entry of the CDN
+  data files and the `lunrLanguageCode`, `lunrLanguageLib` and
+  `lunrSegmentitLib` translation keys. Sites that override these keys or
+  reference those files need to drop them.
+- The rules of `robots.txt` that blocked a list of crawlers by name
+  (UptimeRobot, AhrefsBot, MJ12bot and others). Many of the names were
+  outdated, and blocking UptimeRobot could stop the uptime monitoring of the
+  site itself. The default `robots.txt` now allows all crawlers in the
+  `production` environment; to keep blocking some of them, copy
+  `layouts/robots.txt` of the theme to your project and add the rules there.
+- The source maps of the bundled Mermaid and DOMPurify
+  (`assets/lib/mermaid/mermaid.min.js.map` and
+  `assets/lib/dompurify/purify.min.js.map`). The Mermaid map, about 19 MB,
+  was published with every site that serves Mermaid from the theme, although
+  the script does not link it. The theme no longer publishes a `.map` file
+  found next to a local script or style, including those of
+  `params.page.library`; to publish one, put it under `static/`.
+
+### Fixed
+
+- giscus comments without a `lang` are shown in the language of the page:
+  they read the `valineLang` translation key instead of `giscusLang`, so
+  German, Spanish, French, Korean, Russian and other pages showed them in
+  English.
+- Hugo 0.172.0 and later warn that section, taxonomy and posts RSS pages read
+  the title from `.Params.title`, so a site built with `--panicOnWarning`
+  fails when a section or taxonomy sets `title` in its `_index.md`. These
+  pages now read `.Title`; a page without an `_index.md` still shows the
+  translated name of its section or taxonomy. Likewise, the `Description`
+  meta tag reads `.Description` instead of the `description` page param,
+  which Hugo deprecates as well
+  ([#1164](https://github.com/dillonzq/LoveIt/issues/1164)).
+- A relative `params.author.link`, such as `about/`, links the same page from
+  every page: the author link of the post byline and of the footer resolve it
+  against `baseURL`, not against the page that shows it. A relative
+  `authorLink` in the front matter still resolves against its page.
+- `index.json` no longer publishes the content of every page when search is
+  off (`params.search.enable = false`, the default) or uses Pagefind, which
+  builds its own index: it is an empty array `[]` then, also for a language
+  that turns search off. Fuse.js, the deprecated `"lunr"` and Algolia still
+  get the full index. Likewise, only the pages of a language whose search is
+  on with Pagefind are marked for Pagefind (`data-pagefind-body`), so one
+  Pagefind run over a multilingual site leaves out the languages that turn
+  search off or use another engine.
+- `comment: true` in the front matter of a page shows the comments of the
+  site on the page. It read the `params.comment` section of LoveIt 0.1, which
+  current configurations do not have, and showed no comments.
+- `sitemap.xml` has no entry for a page with `sitemap.disable: true`, as in
+  Hugo; the page can still appear as an `hreflang` alternate of its
+  translations. Pages that are not rendered (`build.render: never`) no
+  longer add entries with an empty URL.
+- The `Sitemap` line of `robots.txt` linked a file that does not exist when
+  the default language is served in a subdirectory, such as
+  `https://example.org/en/sitemap.xml` for
+  `baseURL = "https://example.org/project/"`, or when the sitemap has another
+  `filename`.
+- The Pinterest, VK, Buffer, Weibo and Douban share buttons and the RSS feeds
+  give the featured image as an absolute URL, instead of the `featuredImage`
+  value as written (feeds made it relative to the site root, which missed page
+  bundle images and the path of `baseURL`). A page resource or a file under
+  `assets/` is published and linked by its permalink. Any other path, a file
+  under `static/`, points where Hugo publishes it, under `baseURL`, with or
+  without a leading `/` and whatever `canonifyURLs` and `relativeURLs` do to
+  the page's own links; a path that already starts with the path of `baseURL`
+  is kept. The query and fragment of a path are kept. A scheme-relative URL
+  gets the scheme of `baseURL`. A `featured-image` page resource, which the
+  page shows, is used in place of `featuredImage`, and the share buttons also
+  use a `featuredImage` set in `params.page`, as the page does.
+- The Buffer share button and the `twitter:site` tag use the X account of
+  `params.social.X`, or of the old `Twitter` key when `X` has no account,
+  instead of reading only `Twitter`. An account given as a map gives its
+  `id`: `twitter:site` left such an account out, and the Weibo button sent
+  the whole map. A numeric Weibo ID from a JSON configuration keeps its
+  digits instead of being written in scientific notation.
+- The documentation gives Waline server 1.27.1, the first with the `/api`
+  routes that the bundled Waline 3 client calls, as the minimum version
+  instead of 1.27.0.
+- Markdown tables on narrow screens no longer break inline code mid-word or
+  crush prose description columns to a few characters wide: short single-token
+  inline code stays on one line, dotted and underscored identifiers break at
+  `.` and `_`, short headers keep CJK words intact, prose columns keep a
+  readable minimum width on phones, and `.table-wrapper` is keyboard-focusable
+  for horizontal scrolling.
+- The dark style of APlayer has a source map only in the `development`
+  environment, like the style of the theme. Other builds published one that
+  held the absolute path of the site on the build machine. Hugo does not
+  delete files it no longer writes, so the maps of earlier builds stay in the
+  destination directory (`public/` by default): after upgrading, build into
+  an empty directory, or delete the `.map` files under its `lib/` directory
+  and those next to the files of `params.page.library`.
+- The `publisher` of the structured data of a post has the name of the
+  author (or of `params.page.seo.publisher.name` when it is set), not an
+  empty name: the empty default of `seo.publisher.name` replaced it.
+
+## [0.4.2] - 2026-11-28
+
+Hugo 0.146.0 or later and Dart Sass are still required.
+
+### Added
+
+- Line wrapping for code blocks, and two buttons in the code block header that
+  let readers show or hide the line numbers and wrap or unwrap long lines; a
+  highlighted button means the feature is on. `lineNos` (on by default) and
+  `wrap` (off by default) under `params.page.code`, the `code` front matter
+  of a page, or the options of a code block (`{lineNos=false wrap=true}`)
+  set the initial state.
+- A footnote, or the reference in the text that links to it, is outlined and
+  highlighted after a link jumps to it. The outline animates in briefly unless
+  reduced motion is preferred ([#993]).
+- The "Read More" link of each post summary names its post: screen readers
+  hear a localized label such as "Read More: Post title", and search engines
+  see the title in visually hidden link text.
+- A build warning, printed once per build, when the site configuration uses a
+  deprecated option. Each warning names the version that removes the option
+  and links to the
+  [Deprecated Options](https://hugoloveit.com/theme-documentation-basics/#deprecated-options)
+  section of the documentation. Builds with `--panicOnWarning` fail; add the
+  ID shown in the warning to `ignoreLogs` to silence it.
+- `params.page.fontawesomeCSS` (`"auto"` by default, or `true` / `false`)
+  controls when the Font Awesome stylesheet and webfonts load.
+- Keyboard shortcuts for search: `/` (outside text fields) and `Ctrl+K` or
+  `⌘K` open it. Arrow keys move through the results, `Enter` opens one
+  (`Ctrl`/`⌘`/`Shift+Enter` or a middle click opens it in a new tab), and
+  `Esc` closes search and returns focus to where it was. Visitors can turn
+  off the `/` shortcut with a checkbox below the search results; the choice
+  is remembered in the browser.
+- An author avatar in the post meta of posts and post summaries, in place of
+  the user icon, and in the author of the structured data. Set
+  `params.author.avatar` for the site author, or `authorAvatar` in front
+  matter for a post ([#977]). Posts that name another `author` only show the
+  avatar from their own `authorAvatar`.
+- Pages with the `markdown` output format link their Markdown version in the
+  head with `<link rel="alternate" type="text/markdown">` ([#1115]). A default
+  [llms.txt](https://llmstxt.org/) template lists the pages of the site by
+  section, linked to their Markdown versions. Define the `llms` output format
+  and add it to the outputs of `home` to publish it; every page then links it
+  with `<link rel="describedby">`. A site whose configuration still sets
+  `suffixes = ["md"]` for `text/plain` (from the example of earlier versions)
+  should remove that and the `MarkDown` output format, and use Hugo's built-in
+  `markdown` format, before adding `llms`. See
+  [Markdown Output and llms.txt](https://hugoloveit.com/theme-documentation-basics/#llms-txt).
+- Mastodon comments: with `params.page.comment.mastodon` and the URL of a
+  post in the page's front matter (`comment.mastodon.url`), the public
+  replies to that post on Mastodon or another Fediverse server with the
+  Mastodon API are shown as the comments of the page ([#981]). Visitors
+  comment by replying to the post from their own account. The replies load
+  when the comments come into view and are sanitized with DOMPurify 3.4.18,
+  which is bundled in `assets/lib/dompurify` (MPL-2.0 OR Apache-2.0) and
+  listed in the CDN data files.
+
+### Changed
+
+- The microdata `itemtype` of post summaries and the footer uses
+  `https://schema.org`.
+- Heading anchor links are built into the page by a Markdown render hook
+  (`_markup/render-heading.html`) instead of being added by JavaScript, so
+  they work without JavaScript. Each link is named by its heading for screen
+  readers, and the `#` or `|` mark is no longer read as part of the heading.
+  Feeds have no anchor links. Headings no longer get the `headerLink` class;
+  custom CSS or scripts that use it can select `.single .content > h2`
+  (and other levels) instead. A site with its own `render-heading` hook keeps
+  it and gets no anchor links.
+- The `<meta name="referrer">` tag defaults to `strict-origin-when-cross-origin`
+  instead of `no-referrer`: requests to your own origin carry the full URL,
+  cross-origin requests (including other subdomains) carry only your origin,
+  and HTTPS-to-HTTP requests carry none. Set `referrerPolicy = "no-referrer"`
+  in `[params.security]` to keep the old behaviour. Unknown values fall back
+  to the default with a build warning.
+- Mermaid diagrams render with `securityLevel` `strict` instead of `loose`,
+  which disables `click` interactions and restricts HTML in labels. Set
+  `mermaidSecurityLevel = "loose"` (exactly) in `[params.security]` if you
+  trust your diagram sources and need these features. Invalid values produce
+  a build warning and fall back to `strict`.
+- Mermaid diagrams, from `mermaid` code blocks and the `mermaid` shortcode,
+  are rendered with [Pele](https://pele.run) 1.13.0 instead of Mermaid
+  ([#1120]). The script is about 83% smaller than Mermaid's, diagrams draw
+  several times faster and are laid out again for narrow screens, and
+  switching between light and dark only changes their colors. Diagrams
+  shrunk to fit get zoom buttons named in the page language. Pele has its own
+  layout and style, has no HTML labels, ignores JavaScript `click` callbacks
+  and Mermaid themes, and typesets `$$...$$` in labels only on pages that load
+  KaTeX. To keep Mermaid 12.3.0, set `renderer = "mermaid"` in
+  `[params.page.mermaid]`, or `mermaid.renderer` in the front matter of a
+  page. Sites with `mermaidSecurityLevel = "loose"` get a build warning until
+  they choose the Mermaid renderer. Unknown renderers warn and use Pele.
+  Custom code that called the `mermaid` global on diagram pages must also
+  choose the Mermaid renderer.
+- The theme's own icons (header, footer, social links, post meta, share
+  buttons, admonitions, code blocks, task lists) are inline SVG rendered at
+  build time, so pages no longer fetch icon files at runtime. Decorative icons
+  are hidden from assistive technology; icon-only social links are named by
+  their title. Task list checkboxes are named "Checked" or "Unchecked" in
+  the page language.
+- Font Awesome's stylesheet and webfonts load only on pages whose content uses
+  the `:(fa…):` syntax or Font Awesome classes, or whose configured HTML still
+  does (menu and title `pre`/`post` icons are inlined when the theme has them).
+  Sites whose own layouts use Font Awesome classes should set
+  `params.page.fontawesomeCSS = true`.
+- Sites that override templates or styles: `_partials/plugin/icon.html` keeps
+  its `Class`, `Src`, `Simpleicons` and `Prefix` options and adds `Label`;
+  icons are `<svg class="icon …">` instead of `<i>`, so CSS that targets
+  `i.icon` or `i.details-icon` should drop the `i`. Remote `Src` icons render
+  as `<img>`.
+- Images use Hugo's image processing instead of lazysizes ([#974]). Markdown
+  images, the `image` shortcode, featured images and the home page avatar
+  found in the page bundle or under `assets/` get `width` and `height`, which
+  keep the page from shifting while they load, and JPEG, PNG and WebP images
+  get a `srcset` with a WebP copy up to 800 pixels wide and `sizes`. The
+  original file stays the `src`, the last `srcset` candidate when it is
+  wider, and the lightGallery full-size image. Images are rotated as their
+  Exif orientation says. Before Hugo 0.155.0, PNG and WebP images keep
+  the original file so the browser can apply its orientation. GIF, BMP
+  and TIFF images, animated PNG and WebP images and images Hugo cannot
+  decode only get their size; SVG, files under `static/` and remote URLs are
+  used as they are. The home page avatar can also be a resource of the home
+  page bundle. WebP copies need the extended edition of Hugo before 0.153.0,
+  and browsers without WebP support (Safari 13 and older) cannot show them.
+  The first cold build of a site takes longer while Hugo makes the copies;
+  later builds reuse them from `resources/_gen`.
+- The featured image of a post and the home page avatar load with
+  `fetchpriority="high"`; the header logo loads normally; other images use
+  native lazy loading (`loading="lazy"` and `decoding="async"`) instead of a
+  placeholder that JavaScript replaced. The featured image of a post now has
+  `width` and `height` too. Without a `src_s`, the lightGallery thumbnail of a
+  processed image is its smallest WebP copy.
+- The `image` shortcode fills in a missing `width` or `height` from the
+  image's aspect ratio when the other one is a number.
+- Search is a native modal `<dialog>` with an ARIA combobox and listbox
+  instead of autocomplete.js, and keeps the look of the inline header search.
+  On desktop, the search button grows into the search field in the header
+  and the results drop down below it; on mobile, the search field at the top
+  of the menu slides up into the header. Screen readers hear the number of
+  results. All four engines (Lunr.js, Fuse.js, Algolia, Pagefind) and every
+  `params.search` option work as before. Sites that override
+  `_partials/header.html` or style the old `#search-*-desktop`,
+  `#search-*-mobile` or `.search-dropdown` elements need to follow the new
+  markup in `_partials/header.html` and `_partials/search.html`.
+- The page title entrance, the auto-hiding header, the fixed buttons and the
+  copy feedback of code blocks use the theme's own CSS instead of animate.css.
+  With reduced motion, page titles and copied code no longer animate.
+- The copy button of code blocks uses the Clipboard API, and falls back to
+  `document.execCommand("copy")` where the API is missing or refused, such as
+  on pages served over plain HTTP. The button turns green when the code is
+  copied. When copying fails, it turns red and the code is left selected so it
+  can be copied by hand. Screen readers announce the result.
+- The copy control and the code title that expands or collapses a code block
+  are `<button>` elements, so keyboard users can reach them. The code title
+  reports its state with `aria-expanded`. Sites that override
+  `_partials/plugin/code-block.html` should compare it with the new one.
+- The theme script loads as a JavaScript module (`<script type="module">`)
+  built for ES2020 instead of ES2015. Its source is split into a core
+  (`assets/js/core.js`) and a module per feature under
+  `assets/js/features/` (search, table of contents, code blocks,
+  lightGallery, KaTeX, diagrams, ECharts, TypeIt, Mapbox, Cookie Consent and
+  each comment system); a feature starts only on pages that use it, and Hugo
+  still bundles them all into the one `js/theme.js` file. A feature that fails
+  to start, for example because its library did not load, is reported in the
+  browser console and no longer stops the features after it. The table of
+  contents and the comments start with the other features instead of 100 ms
+  later. Sites that override `assets/js/theme.js` should move their changes
+  to the file of the feature they change.
+
+### Deprecated
+
+- `params.compatibility.polyfill`, `params.compatibility.objectFit` and
+  `params.cdn.autocompleteJS`. None of them has any effect any more, because
+  the Polyfill service, object-fit-images and autocomplete.js were removed.
+  All three warn until 0.5.0; remove them from your configuration. Setting
+  them to `false` or `""` does not warn.
+
+### Removed
+
+- The runtime loader for `data-svg-src` icons in `theme.js`.
+- lazysizes, the `lazysizesJS` key of the CDN data files and
+  `svg/loading.svg`. Images no longer get the `lazyload`, `lazyloading` and
+  `lazyloaded` classes or `data-src`/`data-srcset` attributes; update custom
+  styles or scripts that rely on them.
+- autocomplete.js 0.38.1. `params.cdn.autocompleteJS` no longer has any
+  effect.
+- object-fit-images, the cdnjs Polyfill service, clipboard.js and animate.css:
+  their bundled files, the `objectFitImagesJS`, `clipboardJS` and `animateCSS`
+  entries of the CDN data files, `assets/data/polyfill.yml` and
+  `_partials/plugin/compatibility.html`. Browsers supported by the theme
+  provide `object-fit`, the Clipboard API and CSS animations natively.
+  `params.compatibility.polyfill` and `params.compatibility.objectFit` no
+  longer load anything and only print the deprecation warning; remove them.
+  Your own CDN data files can drop the
+  three entries. Template overrides that add `animate__*` classes or scripts
+  that call `ClipboardJS` must load those libraries themselves.
+
+### Fixed
+
+- After the window is resized, the table of contents beside a post measures
+  the page again for following the scroll, instead of keeping the
+  measurements taken when the page loaded.
+- With the Mermaid renderer and `mermaidSecurityLevel = "loose"`, `click`
+  callbacks in diagrams run: they are bound after the diagram is
+  inserted.
+- Table of contents links and the share buttons at the end of a post are at
+  least 24×24 CSS px, to meet WCAG 2.2 success criterion 2.5.8 (Target Size,
+  Minimum). Each TOC entry is clickable across its whole line, and the share
+  icons are spaced slightly further apart.
+- On right-to-left pages, the desktop header menu keeps its order when the menu
+  names use a left-to-right script, and no menu link breaks into pieces too
+  small to tap.
+
+## [0.4.1] - 2026-11-27
+
+Hugo 0.146.0 or later and Dart Sass are still required.
+
+### Added
+
+- Share buttons for Bluesky ([#1066]), Email, Douban, Qzone, Pinboard and
+  WordPress ([#1069]). All are off by default.
+- A "Skip to main content" link as the first focusable element of every page
+  ([#1082]).
+- Support for `prefers-reduced-motion: reduce`: transitions and animations
+  finish instantly and TypeIt shows its full text at once ([#1082]).
+- Right-to-left languages: `<html>` gets a `dir` attribute from the language
+  direction (or from the language code when none is configured), and the
+  header, search, table of contents and fixed buttons are mirrored ([#1084]).
+  Article content styles are not mirrored yet.
+- A build warning when `params.cdn.data` names a CDN data file that does not
+  exist, instead of silently using the bundled files ([#1059]).
+
+### Changed
+
+- The theme switch, search, menu toggle, share and Back controls are
+  `<button>` elements with accessible names instead of
+  `<a href="javascript:void(0)">`. The theme switch label shows the current
+  mode. Sites that override `_partials/header.html`,
+  `_partials/plugin/theme-switch.html`, `_partials/plugin/share.html`,
+  `_partials/single/footer.html` or `404.html` should compare them with the
+  new templates ([#1083]).
+- The home page and its RSS feed list every regular page in the `posts`
+  section whatever its `type`, plus pages in other sections whose `type` is
+  `posts` or `post` ([#1087]).
+- JSON-LD structured data is built with `dict` and `jsonify`. `@context` is
+  now `https://schema.org`, the word count property is `wordCount`, and empty
+  values are omitted ([#1086]).
+- Bundled libraries and their CDN data files are upgraded:
+  Apache ECharts 6.1.0 ([#1074]), algoliasearch 5.65.0 ([#1071]),
+  Font Awesome Free 7.3.1 ([#1068]), Fuse.js 7.5.0 ([#1070]),
+  Gitalk 1.8.0 ([#1072]), KaTeX 0.19.1 ([#1063]),
+  lightGallery 3.0.0 ([#1075]), Mapbox GL JS 3.35.2 ([#1077]),
+  Mermaid 12.3.0 ([#1064]), MetingJS 2.0.2 ([#1073]),
+  sharer.js 0.5.4 ([#1066]), simple-icons 16.38.0 ([#1060]),
+  Twemoji 17.0.3 ([#1062]), TypeIt 8.8.7 ([#1065]) and Waline 3.16.2 ([#1076]).
+  Changes that authors may notice:
+  - **Mermaid 12** uses the ELK layout and the `neo` look by default, so some
+    diagrams are laid out and styled differently. Set `layout: dagre` and
+    `look: classic` under `config:` in a diagram's front matter to get the
+    previous rendering.
+    The library file is about twice as large, but it only loads on pages that
+    use Mermaid.
+  - **ECharts 6** places the legend at the bottom by default and keeps axis
+    labels inside the grid. Set `legend.top` or `grid.outerBoundsMode: 'none'`
+    to get the previous layout.
+  - **Mapbox GL JS 3** requires WebGL 2, and the default styles switch to the
+    globe view at low zoom levels.
+  - **lightGallery 3** draws its controls with inline SVG icons. It is still
+    licensed under GPLv3 or a commercial license.
+  - **Mermaid 12** and **TypeIt 8.8** need newer browsers than the previous
+    versions.
+- The repository locks Hugo 0.170.1 (standard edition) for development and
+  CI; the minimum supported version is unchanged ([#1061]). Development tools,
+  GitHub Actions and Dependabot updates are refreshed ([#1078], [#1079],
+  [#1089]).
+- Open Graph, Twitter Cards and JSON-LD pick a page's images in one order:
+  its `seo.images`, its `images`, its featured image, a bundle image named
+  like `*feature*`, `*cover*` or `*thumbnail*`, then the site's
+  `params.page.seo.images`, `params.images` and `params.seo.image`. JSON-LD
+  now includes a page's `images` and `featuredImage`, and the home page's
+  JSON-LD image follows the same order. The theme provides
+  `_partials/opengraph.html` and `_partials/twitter_cards.html` in place of
+  Hugo's embedded templates; a site's own copies still take precedence
+  ([#1101]).
+- The comment system documentation warns that Gitalk 1.x publishes its
+  `clientSecret` in any page with Gitalk enabled and sends it through a
+  third-party CORS proxy, and recommends giscus for new sites. It says that
+  the hosted Commento script the theme loads no longer serves Commento and
+  that the theme cannot use a self-hosted Commento server, and that Valine
+  is licensed under GPL-2.0-only and stores comments in LeanCloud, which
+  shuts down on January 12, 2027. The options themselves are unchanged
+  ([#1098]).
+
+### Removed
+
+- The `Pocket`, `Skype` and `Baidu` share options, because those services
+  have shut down. Sites that still set them keep building; the options are
+  ignored ([#1069]).
+- The `cdnjs.yml` CDN data file, which lagged behind the bundled library
+  versions. Sites with `params.cdn.data = "cdnjs.yml"` should switch to
+  `jsdelivr.yml`, `jsdelivr.fastly.yml`, `jsdelivr.cloudflare.yml` or
+  `unpkg.yml`, or keep their own copy in `assets/data/cdn/` ([#1059]).
+- The lightGallery icon font files, which lightGallery 3 no longer uses
+  ([#1075]).
+
+### Fixed
+
+- `robots.txt` no longer blocks `/css/`, `/js/` and `/images/`, so search
+  engines can render pages and index images ([#1080]).
+- External links used `rel="noopener noreffer"`; they now use
+  `noopener noreferrer` ([#1081]).
+- A long automatic table of contents stays within the viewport and scrolls
+  ([#1085], [#963]).
+- The copy button no longer adds a blank line between code lines, and code
+  blocks in a language Chroma does not know (or with no language) get line
+  numbers and code block styles ([#1088]).
+- Posts in `content/posts/` with a custom `type` no longer disappear from the
+  home page and its RSS feed ([#1087], [#863]).
+- Every translation now defines every English key: the `DEPRECATED` version
+  badge label in 21 languages, the Swedish "Todo" admonition title, the
+  traditional Chinese giscus language and the Waline language for Bengali,
+  Dutch and Ukrainian (English, which Waline uses for languages it does not
+  support). `npm test` fails when a translation misses a key ([#1095]).
+- `og:image` and `twitter:image` ignored `seo.images` and featured images
+  set with `featuredImage`, and pointed at files under `assets/` that were
+  never published. Local images are now published and get
+  `og:image:width` and `og:image:height`, and SVG images, which social
+  networks cannot show, are skipped. The example site no longer sets
+  `params.images` to a missing `/logo.png` ([#1101], [#789]).
+- Valine comment avatars have an empty `alt` attribute, including avatars
+  added by pagination, replies and new comments, since the commenter's name
+  is next to them ([#1096]).
+- An SVG image in `params.page.seo.images` or the publisher logo no longer
+  fails the build ([#1086]).
+- `unpkg.yml` pointed at four files that do not exist on unpkg ([#1067]).
+- Server-side (passthrough) math is styled correctly on Hugo 0.166.0 and
+  later ([#1063]).
+
+## [0.4.0] - 2026-11-16
+
+0.4.0 ships everything merged since 0.3.1 and keeps Hugo 0.146.0 as the
+minimum version. See
+[Upgrade from 0.3.X](https://hugoloveit.com/theme-documentation-basics/#upgrade-from-0-3)
+for the full upgrade guide.
+
+### Added
+
+- Fuse.js and Pagefind search engines ([#1026]).
+- A Content-Security-Policy meta tag, configured with `[params.security]`
+  ([#1028]).
+- Render hooks for Markdown tables ([#1034]), blockquote alerts ([#1020]) and
+  server-side math ([#1036]).
+- A configurable Meting API for the `music` shortcode ([#1052]).
+- Extra text below the subtitle of the home page profile ([#997]).
+- A display name for `proto` code blocks ([#1038]).
+- A new logo, wordmark and favicon set.
+
+### Changed
+
+- Hugo 0.146.0 or later is required; LoveIt 0.3.x supported Hugo 0.128.0 to
+  0.145.0 ([#1012]).
+- Dart Sass is required. The theme no longer compiles with LibSass and no
+  longer ships prebuilt CSS.
+- Templates follow Hugo's new template system and live in
+  `layouts/_partials`, `layouts/_shortcodes` and `layouts/_markup`. Compare any
+  templates your site overrides.
+- The theme script is bundled with `js.Build` ([#1027]).
+- The `admonition` shortcode is refactored ([#1019]).
+- The bundled Waline client is v3, which requires a Waline server v1.27.0 or
+  later ([#1053]).
+- The polyfill loads from cdnjs instead of polyfill.io ([#1051]).
+
+### Fixed
+
+- Mermaid diagrams render when `hiddenFromHomePage` is false ([#1032]).
+- The Discord server invite social link ([#1037]).
+- Nested shortcodes, TypeIt, utterances and cached page content.
+
+[Unreleased]: https://github.com/dillonzq/LoveIt/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/dillonzq/LoveIt/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/dillonzq/LoveIt/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/dillonzq/LoveIt/compare/v0.3.1...v0.4.0
+
+[#789]: https://github.com/dillonzq/LoveIt/issues/789
+[#863]: https://github.com/dillonzq/LoveIt/issues/863
+[#963]: https://github.com/dillonzq/LoveIt/issues/963
+[#974]: https://github.com/dillonzq/LoveIt/issues/974
+[#977]: https://github.com/dillonzq/LoveIt/issues/977
+[#981]: https://github.com/dillonzq/LoveIt/issues/981
+[#993]: https://github.com/dillonzq/LoveIt/issues/993
+[#997]: https://github.com/dillonzq/LoveIt/pull/997
+[#1012]: https://github.com/dillonzq/LoveIt/pull/1012
+[#1019]: https://github.com/dillonzq/LoveIt/pull/1019
+[#1020]: https://github.com/dillonzq/LoveIt/pull/1020
+[#1026]: https://github.com/dillonzq/LoveIt/pull/1026
+[#1027]: https://github.com/dillonzq/LoveIt/pull/1027
+[#1028]: https://github.com/dillonzq/LoveIt/pull/1028
+[#1032]: https://github.com/dillonzq/LoveIt/pull/1032
+[#1034]: https://github.com/dillonzq/LoveIt/pull/1034
+[#1036]: https://github.com/dillonzq/LoveIt/pull/1036
+[#1037]: https://github.com/dillonzq/LoveIt/pull/1037
+[#1038]: https://github.com/dillonzq/LoveIt/pull/1038
+[#1051]: https://github.com/dillonzq/LoveIt/pull/1051
+[#1052]: https://github.com/dillonzq/LoveIt/pull/1052
+[#1053]: https://github.com/dillonzq/LoveIt/pull/1053
+[#1059]: https://github.com/dillonzq/LoveIt/pull/1059
+[#1060]: https://github.com/dillonzq/LoveIt/pull/1060
+[#1061]: https://github.com/dillonzq/LoveIt/pull/1061
+[#1062]: https://github.com/dillonzq/LoveIt/pull/1062
+[#1063]: https://github.com/dillonzq/LoveIt/pull/1063
+[#1064]: https://github.com/dillonzq/LoveIt/pull/1064
+[#1065]: https://github.com/dillonzq/LoveIt/pull/1065
+[#1066]: https://github.com/dillonzq/LoveIt/pull/1066
+[#1067]: https://github.com/dillonzq/LoveIt/pull/1067
+[#1068]: https://github.com/dillonzq/LoveIt/pull/1068
+[#1069]: https://github.com/dillonzq/LoveIt/pull/1069
+[#1070]: https://github.com/dillonzq/LoveIt/pull/1070
+[#1071]: https://github.com/dillonzq/LoveIt/pull/1071
+[#1072]: https://github.com/dillonzq/LoveIt/pull/1072
+[#1073]: https://github.com/dillonzq/LoveIt/pull/1073
+[#1074]: https://github.com/dillonzq/LoveIt/pull/1074
+[#1075]: https://github.com/dillonzq/LoveIt/pull/1075
+[#1076]: https://github.com/dillonzq/LoveIt/pull/1076
+[#1077]: https://github.com/dillonzq/LoveIt/pull/1077
+[#1078]: https://github.com/dillonzq/LoveIt/pull/1078
+[#1079]: https://github.com/dillonzq/LoveIt/pull/1079
+[#1080]: https://github.com/dillonzq/LoveIt/pull/1080
+[#1081]: https://github.com/dillonzq/LoveIt/pull/1081
+[#1082]: https://github.com/dillonzq/LoveIt/pull/1082
+[#1083]: https://github.com/dillonzq/LoveIt/pull/1083
+[#1084]: https://github.com/dillonzq/LoveIt/pull/1084
+[#1085]: https://github.com/dillonzq/LoveIt/pull/1085
+[#1086]: https://github.com/dillonzq/LoveIt/pull/1086
+[#1087]: https://github.com/dillonzq/LoveIt/pull/1087
+[#1088]: https://github.com/dillonzq/LoveIt/pull/1088
+[#1089]: https://github.com/dillonzq/LoveIt/pull/1089
+[#1095]: https://github.com/dillonzq/LoveIt/pull/1095
+[#1096]: https://github.com/dillonzq/LoveIt/pull/1096
+[#1098]: https://github.com/dillonzq/LoveIt/pull/1098
+[#1101]: https://github.com/dillonzq/LoveIt/pull/1101
+[#1112]: https://github.com/dillonzq/LoveIt/issues/1112
+[#1115]: https://github.com/dillonzq/LoveIt/issues/1115
+[#1120]: https://github.com/dillonzq/LoveIt/issues/1120

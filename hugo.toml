@@ -1,0 +1,59 @@
+﻿baseURL = 'https://StarBoooom.github.io/'
+locale = 'zh-cn'
+title = "Ethan Jett's Blog"
+theme = "LoveIt"
+defaultContentLanguage = "zh-cn"
+
+[menu]
+    [[menu.main]]
+        weight = 1
+        name = "首页"
+        url = "/"
+    [[menu.main]]
+        weight = 2
+        name = "文章"
+        url = "/posts/"
+    [[menu.main]]
+        weight = 3
+        name = "标签"
+        url = "/tags/"
+    [[menu.main]]
+        weight = 4
+        name = "分类"
+        url = "/categories/"
+    [[menu.main]]
+        weight = 5
+        name = "关于"
+        url = "/about/"
+
+[params]
+    title = "Ethan Jett's Blog"
+    description = "Ethan Jett's Blog"
+    defaultTheme = "auto"
+
+    [params.author]
+        name = "Ethan Jett"
+        email = ""
+        link = ""
+        avatar = ""
+
+    [params.header]
+        desktopMode = "fixed"
+        mobileMode = "auto"
+        [params.header.title]
+            name = "Ethan Jett's Blog"
+            logo = ""
+            pre = ""
+            post = ""
+            typeit = false
+
+    [params.app]
+        title = "Ethan Jett's Blog"
+
+    [params.page.code]
+        lineNos = true
+
+[markup]
+    [markup.goldmark]
+        [markup.goldmark.renderer]
+            unsafe = true

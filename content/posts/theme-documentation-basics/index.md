@@ -1,0 +1,1759 @@
+﻿---
+title: "主题文档 - 基本概念"
+author: "Ethan Jett"
+date: 2026-12-10
+tags: ["安装", "配置"]
+categories: ["主题文档"]
+resources:
+- name: "featured-image"
+  src: "featured-image.jpg"
+---
+探索 Hugo - **LoveIt** 主题的全部内容和背后的核心概念.
+
+<!--more-->
+
+## 1 准备
+
+安装满足你操作系统 (**Windows**, **Linux**, **macOS**) 的最新版本 [:(far fa-file-archive): Hugo](https://gohugo.io/getting-started/installing/).
+主题附带编译好的样式, 只有 [自定义样式](#style-customization) 或使用 [`style` shortcode](../theme-documentation-extended-shortcodes#1-style) 时
+才需要 [Dart Sass](https://gohugo.io/functions/css/sass/#dart-sass).
+
+如果以推荐的 [Hugo 模块](#hugo-module) 方式安装主题, 还需要安装 [Go](https://go.dev/doc/install) 和 [Git](https://git-scm.com/downloads).
+
+{{< admonition note "LoveIt 0.4.X 需要 Hugo 0.146.0 或更新版本" >}}
+{{< version 0.4.0 >}}
+
+**LoveIt 0.4.X** 需要 **Hugo 0.146.0 或更新版本**.
+主题编译样式时使用 [**Dart Sass**](https://gohugo.io/functions/css/sass/#dart-sass):
+请在安装 Hugo 的同时安装它; 只安装 Hugo extended 版本是不够的, 并且 Hugo 从 0.170.0 起不再提供 extended 版本.
+{{< version 0.4.3 changed >}} 保留主题样式的网站构建时不需要 Dart Sass.
+
+如果你从 LoveIt 0.3.X 升级, 请先阅读 [从 0.3.X 升级](#upgrade-from-0-3).
+{{< /admonition >}}
+
+## 2 安装
+
+以下步骤可帮助你初始化新网站. 如果你根本不了解 Hugo, 我们强烈建议你按照此 [快速入门文档](https://gohugo.io/getting-started/quick-start/) 进一步了解它.
+
+### 2.1 创建你的项目
+
+Hugo 提供了一个 `new` 命令来创建一个新的网站:
+
+```bash
+hugo new site my_website
+cd my_website
+```
+
+### 2.2 安装主题
+
+**LoveIt** 主题的仓库是: [https://github.com/dillonzq/LoveIt](https://github.com/dillonzq/LoveIt).
+
+请安装主题的发布版本, 下面的每种方式都是这样做的.
+`release` 分支始终指向最新发布版本.
+`master` 分支是主题的开发分支, 可能包含尚未发布且不稳定的修改.
+之后如何升级主题, 参见 [升级主题](#upgrade-the-theme).
+
+#### 2.2.1 Hugo 模块 (推荐) {#hugo-module}
+
+使用 [Hugo 模块](https://gohugo.io/hugo-modules/) 时, Hugo 会自己下载主题并在 `go.mod` 中记录它的版本,
+你的网站中不需要保存一份主题的副本. 这需要安装 [Go](https://go.dev/doc/install) 和 [Git](https://git-scm.com/downloads).
+用任意模块路径 (例如你的仓库路径) 把网站初始化为 Hugo 模块, 然后获取主题.
+Hugo 会选择它的最新发布版本:
+
+```bash
+hugo mod init github.com/username/my_website
+hugo mod get github.com/dillonzq/LoveIt
+```
+
+请把 `go.mod` 和 `go.sum` 随网站一起提交.
+下面的 [基础配置](#basic-configuration) 通过 `theme = "github.com/dillonzq/LoveIt"` 使用主题.
+
+下面几种方式则把主题放在 `themes/LoveIt` 目录中.
+使用它们时, 请在基础配置中设置 `theme = "LoveIt"`.
+
+#### 2.2.2 Git 子模块
+
+初始化你的网站目录为 Git 仓库, 并把主题的 `release` 分支添加为子模块:
+
+```bash
+git init
+git submodule add -b release https://github.com/dillonzq/LoveIt.git themes/LoveIt
+```
+
+你的网站仓库会记录主题的版本, `-b release` 让你之后可以 [升级](#upgrade-the-theme) 到下一个发布版本.
+
+#### 2.2.3 发布版本 .zip 文件
+
+打开主题的 [最新发布版本](https://github.com/dillonzq/LoveIt/releases/latest)
+并下载它的 **:(far fa-file-archive): Source code (zip)**.
+压缩包解压后是一个 `LoveIt-x.y.z` 目录 (`x.y.z` 是版本号):
+把它移动到 `themes` 目录并重命名为 `LoveIt`, 使主题文件直接位于 `themes/LoveIt` 中.
+
+#### 2.2.4 Git 克隆
+
+或者, 把这个主题的 `release` 分支克隆到 `themes` 目录:
+
+```bash
+git clone -b release https://github.com/dillonzq/LoveIt.git themes/LoveIt
+```
+
+{{< admonition warning "从 Git 仓库部署" >}}
+Netlify, Vercel, Cloudflare Pages 和 GitHub Actions 等构建服务从你的网站仓库构建,
+所以主题必须如上所示作为 Hugo 模块, 子模块或提交到仓库中的发布版本 .zip 文件存在于仓库中.
+使用 Hugo 模块时, 构建服务上还需要安装 Go.
+如果你用 `git clone` 把主题克隆到网站仓库的 `themes/` 目录中再提交,
+Git 只会记录对这个嵌套仓库的引用, 而不包含它的文件.
+这样网站在你的电脑上可以构建, 在构建服务上却会失败,
+并报告 `template for shortcode "typeit" not found`
+或 `found no layout file for "html" for kind "home"` 之类的错误.
+如果已经提交了这样的克隆, 可以把它切换到 `release` 分支并改为子模块
+(`git submodule add` 会复用已有的克隆, 并记录它当前检出的提交):
+
+```bash
+git -C themes/LoveIt fetch origin
+git -C themes/LoveIt checkout -B release origin/release
+git rm --cached themes/LoveIt
+git submodule add -b release https://github.com/dillonzq/LoveIt.git themes/LoveIt
+git commit -m "Add LoveIt as a submodule"
+```
+
+如果你在这个克隆中修改过主题, 请把你的提交推送到一个 fork, 并改用 fork 的 URL:
+构建服务只能拉取子模块仓库中存在的提交.
+
+使用 GitHub Actions 时, 还需要检出子模块 (为 `actions/checkout` 设置 `submodules: true`).
+另外, 把构建服务使用的 Hugo 版本 (例如 Netlify 和 Vercel 上的 `HUGO_VERSION` 环境变量)
+设为本主题支持的版本: 旧版本的 Hugo 也会报告同样的 `found no layout file` 警告.
+{{< /admonition >}}
+
+{{< admonition note "主题的兼容性" >}}
+
+| LoveIt 分支或版本  |    支持的 Hugo 版本    |
+|:--------------|:-----------------:|
+| master(不稳定)   |     ≥ 0.146.0     |
+| **0.4.X(推荐)** |     ≥ 0.146.0     |
+| 0.3.X         | 0.128.0 - 0.145.0 |
+| 0.2.X(过时)     | 0.68.0 - 0.127.0  |
+
+{{< /admonition >}}
+
+### 2.3 基础配置 {#basic-configuration}
+
+以下是 LoveIt 主题的基本配置:
+
+```toml
+baseURL = "http://example.org/"
+
+# 更改使用 Hugo 构建网站时使用的默认主题
+# 作为 Hugo 模块时为主题的模块路径, 主题位于 "themes/LoveIt" 目录时为 "LoveIt"
+theme = "github.com/dillonzq/LoveIt"
+
+# 网站标题
+title = "我的全新 Hugo 网站"
+
+# 网站语言, 仅在这里 CN 大写 ["en", "zh-CN", "fr", "pl", ...]
+locale = "zh-CN"
+# 语言名称 ["English", "简体中文", "Français", "Polski", ...]
+label = "简体中文"
+# 是否包括中日韩文字
+hasCJKLanguage = true
+
+# 菜单配置
+[menu]
+  [[menu.main]]
+    weight = 1
+    identifier = "posts"
+    # 你可以在名称 (允许 HTML 格式) 之前添加其他信息, 例如图标
+    pre = ""
+    # 你可以在名称 (允许 HTML 格式) 之后添加其他信息, 例如图标
+    post = ""
+    name = "文章"
+    url = "/posts/"
+    # 当你将鼠标悬停在此菜单链接上时, 将显示的标题
+    title = ""
+  [[menu.main]]
+    weight = 2
+    identifier = "tags"
+    pre = ""
+    post = ""
+    name = "标签"
+    url = "/tags/"
+    title = ""
+  [[menu.main]]
+    weight = 3
+    identifier = "categories"
+    pre = ""
+    post = ""
+    name = "分类"
+    url = "/categories/"
+    title = ""
+
+# Hugo 解析文档的配置
+[markup]
+  # 语法高亮设置 (https://gohugo.io/content-management/syntax-highlighting)
+  [markup.highlight]
+    # false 是必要的设置 (https://github.com/dillonzq/LoveIt/issues/158)
+    noClasses = false
+```
+
+{{< admonition >}}
+在构建网站时, 你可以使用 `--theme` 选项设置主题. 但是, 我建议你修改配置文件 (**hugo.toml**) 将本主题设置为默认主题.
+{{< /admonition >}}
+
+### 2.4 创建你的第一篇文章
+
+以下是创建第一篇文章的方法:
+
+```bash
+hugo new posts/first_post.md
+```
+
+通过添加一些示例内容并替换文件开头的标题, 你可以随意编辑文章.
+
+{{< admonition >}}
+默认情况下, 所有文章和页面均作为草稿创建. 如果想要渲染这些页面, 请从元数据中删除属性 `draft: true`, 设置属性 `draft: false` 或者为 `hugo` 命令添加 `-D`/`--buildDrafts` 参数.
+{{< /admonition >}}
+
+### 2.5 在本地启动网站
+
+使用以下命令启动网站:
+
+```bash
+hugo serve
+```
+
+去查看 `http://localhost:1313`.
+
+![基本配置下的预览](basic-configuration-preview.zh-cn.png "基本配置下的预览")
+
+{{< admonition tip >}}
+当你运行 `hugo serve` 时, 当文件内容更改时, 页面会随着更改自动刷新.
+{{< /admonition >}}
+
+{{< admonition >}}
+由于本主题使用了 Hugo 中的 `.Scratch` 来实现一些特性,
+非常建议你为 `hugo server` 命令添加 `--disableFastRender` 参数来实时预览你正在编辑的文章页面.
+
+```bash
+hugo serve --disableFastRender
+```
+
+{{< /admonition >}}
+
+### 2.6 构建网站
+
+当你准备好部署你的网站时, 运行以下命令:
+
+```bash
+hugo
+```
+
+会生成一个 `public` 目录, 其中包含你网站的所有静态内容和资源. 现在可以将其部署在任何 Web 服务器上.
+
+{{< admonition tip >}}
+网站可以通过 [Netlify](https://gohugo.io/host-and-deploy/deploy-to-netlify/),
+[GitHub Pages](https://gohugo.io/host-and-deploy/deploy-to-github-pages/), [AWS Amplify](https://gohugo.io/host-and-deploy/deploy-to-aws-amplify/),
+[Render](https://gohugo.io/host-and-deploy/deploy-to-render/) 以及 [更多服务](https://gohugo.io/host-and-deploy/) 自动发布和托管.
+使用 Hugo 模块时请按照这些指南在服务上安装 Go, 网站 [需要](#1-准备) Dart Sass 时还需要安装它.
+{{< /admonition >}}
+
+## 3 配置
+
+### 3.1 网站配置 {#site-configuration}
+
+除了 [Hugo 全局配置](https://gohugo.io/configuration/) 和 [菜单配置](#basic-configuration) 之外, **LoveIt** 主题还允许您在网站配置中定义以下参数 (这是一个示例 `hugo.toml`, 其内容为默认值).
+
+请打开下面的代码块查看完整的示例配置 :(far fa-hand-point-down)::
+
+```toml
+baseURL = "http://example.org/"
+
+# 更改使用 Hugo 构建网站时使用的默认主题
+# 作为 Hugo 模块时为主题的模块路径, 主题位于 "themes/LoveIt" 目录时为 "LoveIt"
+theme = "github.com/dillonzq/LoveIt"
+
+# 网站标题
+title = "我的全新 Hugo 网站"
+
+# 网站语言, 仅在这里 CN 大写 ["en", "zh-CN", "fr", "pl", ...]
+locale = "zh-CN"
+# 语言名称 ["English", "简体中文", "Français", "Polski", ...]
+label = "简体中文"
+# 是否包括中日韩文字
+hasCJKLanguage = true
+
+# 版权描述，仅仅用于 SEO
+copyright = ""
+
+# 是否使用 robots.txt
+enableRobotsTXT = true
+# 是否使用 git 信息
+enableGitInfo = true
+# 是否使用 emoji 代码
+enableEmoji = true
+
+# 分页配置
+[pagination]
+  disableAliases = false
+  pagerSize = 10
+  path = "page"
+
+# 菜单配置
+[menu]
+  [[menu.main]]
+    weight = 1
+    identifier = "posts"
+    # 你可以在名称 (允许 HTML 格式) 之前添加其他信息, 例如图标
+    pre = ""
+    # 你可以在名称 (允许 HTML 格式) 之后添加其他信息, 例如图标
+    post = ""
+    name = "文章"
+    url = "/posts/"
+    # 当你将鼠标悬停在此菜单链接上时, 将显示的标题
+    title = ""
+  [[menu.main]]
+    weight = 2
+    identifier = "tags"
+    pre = ""
+    post = ""
+    name = "标签"
+    url = "/tags/"
+    title = ""
+  [[menu.main]]
+    weight = 3
+    identifier = "categories"
+    pre = ""
+    post = ""
+    name = "分类"
+    url = "/categories/"
+    title = ""
+
+[params]
+  # 网站默认主题样式 ["auto", "light", "dark"]
+  defaultTheme = "auto"
+  # 公共 git 仓库路径，仅在 enableGitInfo 设为 true 时有效
+  gitRepo = ""
+  # {{< version 0.1.1 >}} 哪种哈希函数用来 SRI, 为空时表示不使用 SRI
+  # ["sha256", "sha384", "sha512", "md5"]
+  fingerprint = ""
+  # {{< version 0.2.0 >}} 日期格式
+  dateFormat = "2006-01-02"
+  # 网站标题, 用于 Open Graph 和 Twitter Cards
+  title = "我的网站"
+  # 网站描述, 用于 RSS, SEO, Open Graph 和 Twitter Cards
+  description = "这是我的全新 Hugo 网站"
+  # 页面没有图片时用于 Open Graph 和 Twitter Cards 的默认图片 (位于 "static/" 或 "assets/" 下的路径, 或者 URL)
+  images = []
+
+  # 作者配置
+  [params.author]
+    name = "xxxx"
+    email = ""
+    link = ""
+    # {{< version 0.4.2 >}} 文章元信息中代替用户图标显示的作者头像 (位于 "static/" 或 "assets/" 下的路径, 或者 URL)
+    avatar = ""
+    # {{< version 0.4.3 >}} 结构化数据 (JSON-LD) 中作者的职位
+    jobTitle = ""
+    # {{< version 0.4.3 >}} 结构化数据 (JSON-LD) 中作者的个人主页 URL, 例如 GitHub, LinkedIn 或 Mastodon
+    sameAs = []
+
+  # {{< version 0.4.3 >}} 其他作者, 在前置参数中用其键名引用, 例如 "author: alice" 或 "authors: [alice, bob]"
+  # 选项与 params.author 相同 (email 除外)
+  [params.authors.alice]
+    name = "Alice"
+    link = ""
+    avatar = ""
+    jobTitle = ""
+    sameAs = []
+
+  # 页面头部导航栏配置
+  [params.header]
+    # 桌面端导航栏模式 ["fixed", "normal", "auto"]
+    desktopMode = "fixed"
+    # 移动端导航栏模式 ["fixed", "normal", "auto"]
+    mobileMode = "auto"
+    # {{< version 0.2.0 >}} 页面头部导航栏标题配置
+    [params.header.title]
+      # LOGO 的 URL
+      logo = ""
+      # 标题名称
+      name = "My cool site"
+      # 你可以在名称 (允许 HTML 格式) 之前添加其他信息, 例如图标
+      pre = ""
+      # 你可以在名称 (允许 HTML 格式) 之后添加其他信息, 例如图标
+      post = ""
+      # {{< version 0.2.5 >}} 是否为标题显示打字机动画
+      typeit = false
+
+  # 页面底部信息配置
+  [params.footer]
+    enable = true
+    # {{< version 0.2.0 >}} 自定义内容 (支持 HTML 格式)
+    custom = ''
+    # {{< version 0.2.0 >}} 是否显示 Hugo 和主题信息
+    hugo = true
+    # {{< version 0.2.0 >}} 是否显示版权信息
+    copyright = true
+    # {{< version 0.2.0 >}} 是否显示作者
+    author = true
+    # 网站创立年份
+    since = 2022
+    # ICP 备案信息，仅在中国使用 (支持 HTML 格式)
+    icp = ""
+    # 许可协议信息 (支持 HTML 格式)
+    license = ""
+
+  # {{< version 0.2.0 >}} Section (所有文章) 页面配置
+  [params.section]
+    # section 页面每页显示文章数量
+    paginate = 20
+    # 日期格式 (月和日)
+    dateFormat = "01-02"
+    # RSS 文章数目
+    rss = 10
+
+  # {{< version 0.2.0 >}} List (目录或标签) 页面配置
+  [params.list]
+    # list 页面每页显示文章数量
+    paginate = 20
+    # 日期格式 (月和日)
+    dateFormat = "01-02"
+    # RSS 文章数目
+    rss = 10
+
+  # {{< version 0.2.0 >}} 应用图标配置
+  [params.app]
+    # 当添加到 iOS 主屏幕或者 Android 启动器时的标题, 覆盖默认标题
+    title = "我的网站"
+    # 是否隐藏网站图标资源链接
+    noFavicon = false
+    # 更现代的 SVG 网站图标, 可替代旧的 .png 和 .ico 文件
+    svgFavicon = ""
+    # Android 浏览器主题色
+    themeColor = "#ffffff"
+    # Safari 图标颜色
+    iconColor = "#5bbad5"
+    # Windows v8-11 磁贴颜色
+    tileColor = "#da532c"
+
+  # {{< version 0.2.0 >}} 搜索配置
+  [params.search]
+    enable = false
+    # {{< version 0.4.3 changed >}} 搜索引擎的类型 ["fuse", "algolia", "pagefind"] ("lunr" 已弃用)
+    type = "fuse"
+    # 文章内容最长索引长度
+    contentLength = 4000
+    # 搜索框的占位提示语
+    placeholder = ""
+    # {{< version 0.2.1 >}} 最大结果数目
+    maxResultLength = 10
+    # {{< version 0.2.3 >}} 结果内容片段长度
+    snippetLength = 30
+    # {{< version 0.2.1 >}} 搜索结果中高亮部分的 HTML 标签
+    highlightTag = "em"
+    # {{< version 0.2.4 >}} 是否在搜索索引中使用基于 baseURL 的绝对路径
+    absoluteURL = false
+    [params.search.algolia]
+      index = ""
+      appID = ""
+      searchKey = ""
+    # {{< version 0.4.0 >}} {{< link "https://fusejs.io/api/options.html" "Fuse.js" >}} 选项
+    [params.search.fuse]
+      isCaseSensitive = false
+      minMatchCharLength = 2
+      findAllMatches = false
+      location = 0
+      threshold = 0.3
+      distance = 100
+      ignoreLocation = true # {{< version 0.4.3 changed >}} 在内容的任意位置匹配
+    # {{< version 0.4.0 >}} {{< link "https://pagefind.app/" "Pagefind" >}} 配置
+    [params.search.pagefind]
+      # Pagefind 索引所在目录, 相对于 baseURL
+      basePath = "/_pagefind/"
+
+  # 主页配置
+  [params.home]
+    # {{< version 0.2.0 >}} RSS 文章数目
+    rss = 10
+    # 主页个人信息
+    [params.home.profile]
+      enable = true
+      # Gravatar 邮箱，用于优先在主页显示的头像
+      gravatarEmail = ""
+      # 主页显示头像的 URL
+      avatarURL = ""
+      # {{< version 0.2.7 changed >}} 主页显示的网站标题 (支持 HTML 格式)
+      title = ""
+      # 主页显示的网站副标题 (允许 HTML 格式)
+      subtitle = "这是我的全新 Hugo 网站"
+      # 是否为副标题显示打字机动画
+      typeit = true
+      # {{< version 0.4.0 >}} 副标题下方显示的额外文本, 例如引用或简短介绍 (支持 HTML 格式)
+      extra = ""
+      # {{< version 0.4.0 >}} 是否以斜体显示额外文本
+      extraItalic = true
+      # 是否显示社交账号
+      social = true
+      # {{< version 0.2.0 >}} 免责声明 (支持 HTML 格式)
+      disclaimer = ""
+    # 主页文章列表
+    [params.home.posts]
+      enable = true
+      # 主页每页显示文章数量
+      paginate = 6
+
+  # 作者的社交信息设置
+  [params.social]
+    GitHub = ""
+    Linkedin = ""
+    X = "" # {{< version 0.3.1 >}}
+    Twitter = "" # {{< version 0.3.1 deprecated >}}
+    Instagram = ""
+    Facebook = ""
+    Telegram = ""
+    Medium = ""
+    Gitlab = ""
+    Youtubelegacy = ""
+    Youtubecustom = ""
+    Youtubechannel = ""
+    Tumblr = ""
+    Quora = ""
+    Keybase = ""
+    Pinterest = ""
+    Reddit = ""
+    Codepen = ""
+    FreeCodeCamp = ""
+    Bitbucket = ""
+    Stackoverflow = ""
+    Weibo = ""
+    Odnoklassniki = ""
+    VK = ""
+    Flickr = ""
+    Xing = ""
+    Snapchat = ""
+    Soundcloud = ""
+    Spotify = ""
+    Bandcamp = ""
+    Paypal = ""
+    Fivehundredpx = ""
+    Mix = ""
+    Goodreads = ""
+    Lastfm = ""
+    Foursquare = ""
+    Hackernews = ""
+    Kickstarter = ""
+    Patreon = ""
+    Steam = ""
+    Twitch = ""
+    Strava = ""
+    Skype = ""
+    Whatsapp = ""
+    Zhihu = ""
+    Douban = ""
+    Angellist = ""
+    Slidershare = ""
+    Jsfiddle = ""
+    Deviantart = ""
+    Behance = ""
+    Dribbble = ""
+    Wordpress = ""
+    Vine = ""
+    Googlescholar = ""
+    Researchgate = ""
+    Mastodon = ""
+    Thingiverse = ""
+    Devto = ""
+    Gitea = ""
+    XMPP = ""
+    Matrix = ""
+    Bilibili = ""
+    Discord = ""
+    DiscordInvite = ""
+    Lichess = ""
+    ORCID = ""
+    Pleroma = ""
+    Kaggle = ""
+    MediaWiki = ""
+    Plume = ""
+    HackTheBox = ""
+    RootMe = ""
+    Malt = "" # {{< version 0.3.0 >}}
+    TikTok = "" # {{< version 0.3.0 >}}
+    TryHackMe = "" # {{< version 0.3.0 >}}
+    Codeberg = "" # {{< version 0.3.0 >}}
+    HuggingFace = "" # {{< version 0.3.1 >}}
+    Threads = "" # {{< version 0.3.1 >}}
+    LeetCode = "" # {{< version 0.3.1 >}}
+    LeetCodeCN = ""
+    Bluesky = "" # {{< version 0.3.1 >}}
+    Email = ""
+    Phone = ""
+    RSS = "" # {{< version 0.2.0 >}}
+
+  # {{< version 0.4.3 >}} 图片配置
+  [params.image]
+    # 内容图片 (Markdown 图片, image shortcode, 特色图片) srcset 中 WebP 副本的宽度 (像素), 从小到大;
+    # 不小于图片宽度的值会合并为一个原始宽度的副本, 最大的宽度是副本宽度的上限;
+    # src 使用不超过 1024 像素的最宽副本 (没有时使用最窄的副本); [] 关闭副本
+    widths = [480, 768, 1024, 1440, 1920]
+    # 这些图片的 sizes 属性, 告诉浏览器图片显示的宽度 ("" 使用主题内容栏的宽度)
+    sizes = ""
+
+  # {{< version 0.2.0 changed >}} 文章页面全局配置
+  [params.page]
+    # {{< version 0.2.0 >}} 是否在主页隐藏一篇文章
+    hiddenFromHomePage = false
+    # {{< version 0.2.0 >}} 是否在搜索结果中隐藏一篇文章
+    hiddenFromSearch = false
+    # {{< version 0.4.3 >}} 是否要求搜索引擎不收录一篇文章, 参考下面的 "搜索引擎和 robots.txt"
+    hiddenFromSearchEngines = false
+    # {{< version 0.2.0 >}} 是否使用 twemoji
+    twemoji = false
+    # 是否使用 lightgallery
+    lightgallery = false
+    # {{< version 0.2.0 >}} 是否使用 ruby 扩展语法
+    ruby = true
+    # {{< version 0.2.0 >}} 是否使用 fraction 扩展语法
+    fraction = true
+    # {{< version 0.2.0 >}} 是否使用 fontawesome 扩展语法
+    fontawesome = true
+    # {{< version 0.4.2 >}} 何时加载 Font Awesome 样式和字体 ["auto", true, false]
+    # "auto": 仅在内容或配置的 HTML (菜单, 页脚...) 使用 Font Awesome 类的页面加载, 主题自身图标为内联 SVG;
+    # true: 总是加载, 例如你自己的布局使用了它; false: 从不加载
+    fontawesomeCSS = "auto"
+    # 是否在文章页面显示原始 Markdown 文档链接
+    linkToMarkdown = true
+    # {{< version 0.4.3 >}} 是否在文章中显示 "原文发布于" 及指向前置参数 canonicalURL 的链接
+    linkToCanonical = true
+    # {{< version 0.2.4 >}} 是否在 RSS 中显示全文内容
+    rssFullText = false
+    # {{< version 0.2.0 >}} 目录配置
+    [params.page.toc]
+      # 是否使用目录
+      enable = true
+      # {{< version 0.2.9 >}} 是否保持使用文章前面的静态目录
+      keepStatic = false
+      # 是否使侧边目录自动折叠展开
+      auto = true
+    # {{< version 0.2.0 >}} 代码配置
+    [params.page.code]
+      # 是否显示代码块的复制按钮
+      copy = true
+      # 默认展开显示的代码行数
+      maxShownLines = 50
+      # {{< version 0.4.2 >}} 是否默认显示代码块的行号
+      # 读者可以通过代码块标题栏中的按钮切换
+      lineNos = false
+      # {{< version 0.4.2 >}} 是否默认对代码块的长行自动换行
+      # 读者可以通过代码块标题栏中的按钮切换
+      wrap = false
+    [params.page.code.render]
+      # 是否渲染代码块中的 goat 图表
+      goat = true
+      # 是否渲染代码块中的 mermaid 图表
+      mermaid = true
+    # {{< version 0.4.2 >}} Mermaid 图表配置
+    [params.page.mermaid]
+      # mermaid 代码块和 shortcode 的渲染器 ["pele", "mermaid"]
+      # "pele": 轻量的 {{< link "https://pele.run" Pele >}} 渲染器, 切换主题时只更新颜色而不重新渲染,
+      # 但它的布局与 Mermaid 不同, 并且不支持 HTML 标签和点击回调
+      # "mermaid": {{< link "https://mermaid.js.org" Mermaid >}} 库
+      renderer = "pele"
+    # {{< version 0.2.0 changed >}} {{< link "https://katex.org/" KaTeX >}} 数学公式
+    [params.page.math]
+      enable = false
+      # {{< version 0.2.11 changed >}} 默认行内定界符是 $ ... $ 和 \( ... \)
+      inlineLeftDelimiter = ""
+      inlineRightDelimiter = ""
+      # {{< version 0.2.11 changed >}} 默认块定界符是 $$ ... $$, \[ ... \],  \begin{equation} ... \end{equation} 和一些其它的函数
+      blockLeftDelimiter = ""
+      blockRightDelimiter = ""
+      # KaTeX 插件 copy_tex
+      copyTex = true
+      # KaTeX 插件 mhchem
+      mhchem = true
+    # {{< version 0.2.0 >}} {{< link "https://docs.mapbox.com/mapbox-gl-js" "Mapbox GL JS" >}} 配置
+    [params.page.mapbox]
+      # Mapbox GL JS 的 access token
+      accessToken = ""
+      # 浅色主题的地图样式
+      lightStyle = "mapbox://styles/mapbox/light-v10?optimize=true"
+      # 深色主题的地图样式
+      darkStyle = "mapbox://styles/mapbox/dark-v10?optimize=true"
+      # 是否添加 {{< link "https://docs.mapbox.com/mapbox-gl-js/api#navigationcontrol" NavigationControl >}}
+      navigation = true
+      # 是否添加 {{< link "https://docs.mapbox.com/mapbox-gl-js/api#geolocatecontrol" GeolocateControl >}}
+      geolocate = true
+      # 是否添加 {{< link "https://docs.mapbox.com/mapbox-gl-js/api#scalecontrol" ScaleControl >}}
+      scale = true
+      # 是否添加 {{< link "https://docs.mapbox.com/mapbox-gl-js/api#fullscreencontrol" FullscreenControl >}}
+      fullscreen = true
+    # {{< version 0.4.0 >}} music shortcode 的 {{< link "https://github.com/metowolf/MetingJS" "MetingJS" >}} 配置
+    [params.page.music]
+      # Meting API 地址, 支持 :server, :type, :id, :auth 和 :r 占位符
+      api = "https://api.injahow.cn/meting/?server=:server&type=:type&id=:id&r=:r"
+    # {{< version 0.2.0 changed >}} 文章页面的分享信息设置
+    [params.page.share]
+      enable = true
+      X = true # {{< version 0.3.1 >}}
+      Twitter = false # {{< version 0.3.1 deprecated >}}
+      Threads = true # {{< version 0.3.1 >}}
+      Facebook = true
+      Linkedin = false
+      Whatsapp = false
+      Viber = false
+      Pinterest = false
+      Tumblr = false
+      HackerNews = true
+      Reddit = false
+      VK = false
+      Buffer = false
+      Xing = false
+      Line = true
+      Instapaper = false
+      Pocket = false # {{< version 0.4.1 deleted >}}
+      Flipboard = false
+      Weibo = true
+      Blogger = false
+      Baidu = false # {{< version 0.4.1 deleted >}}
+      Odnoklassniki = false
+      Evernote = false
+      Skype = false # {{< version 0.4.1 deleted >}}
+      Trello = false
+      Diaspora = true # {{< version 0.3.1 >}}
+      Mix = false
+      Telegram = true # {{< version 0.3.1 >}}
+      Bluesky = false # {{< version 0.4.1 >}}
+      Email = false # {{< version 0.4.1 >}}
+      Douban = false # {{< version 0.4.1 >}}
+      Qzone = false # {{< version 0.4.1 >}}
+      Pinboard = false # {{< version 0.4.1 >}}
+      WordPress = false # {{< version 0.4.1 >}}
+    # {{< version 0.2.0 changed >}} 评论系统设置
+    [params.page.comment]
+      enable = false
+      # {{< version 0.4.3 >}} 页面使用的评论系统, 见下文 "每个页面一个评论系统"
+      # 可选 "disqus", "gitalk", "facebook", "telegram", "commento", "utterances",
+      # "giscus", "waline", "twikoo", "mastodon", "comentario" 和 "remark42"; 为空时不显示评论
+      # (0.5.0 之前, 显示第一个开启了已弃用的 enable 的评论系统)
+      type = ""
+      # {{< link "https://disqus.com/" Disqus >}} 评论系统设置
+      [params.page.comment.disqus]
+        # Disqus 的 shortname，用来在文章中启用 Disqus 评论系统
+        shortname = ""
+      # {{< link "https://github.com/gitalk/gitalk" Gitalk >}} 评论系统设置
+      # clientSecret 会公开在启用 Gitalk 的页面中, 参见下文的 "关于评论系统"
+      [params.page.comment.gitalk]
+        owner = ""
+        repo = ""
+        clientId = ""
+        clientSecret = ""
+      # {{< link "https://developers.facebook.com/docs/plugins/comments" "Facebook 评论系统" >}}设置
+      [params.page.comment.facebook]
+        width = "100%"
+        numPosts = 10
+        appId = ""
+        # 为空时自动适配当前主题 i18n 配置
+        languageCode = ""
+      # {{< version 0.2.0 >}} {{< link "https://comments.app/" "Telegram Comments" >}} 评论系统设置
+      [params.page.comment.telegram]
+        siteID = ""
+        limit = 5
+        height = ""
+        color = ""
+        colorful = true
+        dislikes = false
+        outlined = false
+      # {{< version 0.2.0 >}} {{< link "https://gitlab.com/commento/commento" "Commento" >}} 评论系统设置
+      # Commento 托管服务的脚本地址已不再提供 Commento, 参见下文的 "关于评论系统"
+      [params.page.comment.commento]
+      # {{< version 0.2.5 >}} {{< link "https://utteranc.es/" "utterances" >}} 评论系统设置
+      [params.page.comment.utterances]
+        # owner/repo
+        repo = ""
+        issueTerm = "pathname"
+        label = ""
+        lightTheme = "github-light"
+        darkTheme = "github-dark"
+      # giscus comment 评论系统设置 (https://giscus.app/zh-CN)
+      [params.page.comment.giscus]
+        # 你可以参考官方文档来使用下列配置
+        repo = ""
+        repoId = ""
+        category = "Announcements"
+        categoryId = ""
+        # 为空时自动适配当前主题 i18n 配置
+        lang = ""
+        mapping = "pathname"
+        reactionsEnabled = "1"
+        emitMetadata = "0"
+        inputPosition = "bottom"
+        lazyLoading = false
+        lightTheme = "light"
+        darkTheme = "dark"
+      # {{< version 0.3.1 >}} {{< link "https://waline.js.org/" "Waline" >}} 评论系统设置
+      # {{< version 0.4.0 changed >}} 内置客户端为 Waline v3, 需要 v1.27.1 及以上的 Waline 服务端
+      [params.page.comment.waline]
+        serverURL = ""
+        # 为空时自动适配当前主题 i18n 配置
+        lang = ""
+        # 表情预设, 为空时使用 Waline 的默认值
+        emoji = []
+        # {{< version 0.4.3 >}} 在文章元信息中显示文章的浏览量, 由 Waline 服务端统计
+        # 浏览量按解码后的页面路径查找, 与 Valine 的存储方式相同, 因此 Waline 服务端保留 Valine 的 Counter 表
+        # (仍在 LeanCloud 中, 或与评论一起迁移) 时, 存储的 URL 与这些路径一致的页面会接着原来的计数;
+        # 通过 ".../index.html" 访问的页面按这个路径计数, 而 Valine 会去掉 "index.html"
+        pageview = false
+        # {{< version 0.4.3 >}} 在文章元信息中显示文章的评论数
+        comment = false
+      # {{< version 0.4.3 >}} {{< link "https://twikoo.js.org/" "Twikoo" >}} 评论系统设置, 见下文 "Twikoo 评论"
+      [params.page.comment.twikoo]
+        # Twikoo 服务端地址, 或腾讯云云开发环境的 ID
+        envId = ""
+        # 腾讯云云开发环境的地域, 例如 "ap-guangzhou", 为空时使用 Twikoo 的默认值
+        region = ""
+        # 为空时自动适配当前主题 i18n 配置
+        lang = ""
+        # 在文章元信息中显示文章的浏览量, 由 Twikoo 服务端统计, 见下文 "Twikoo 评论"
+        pageview = false
+      # {{< version 0.4.2 >}} Mastodon (联邦宇宙) 评论系统设置, 见下文 "Mastodon 评论"
+      [params.page.comment.mastodon]
+        # 评论来源的帖子链接, 在每个页面的前置参数中设置
+        url = ""
+      # {{< version 0.4.3 >}} {{< link "https://comentario.app/" "Comentario" >}} 评论系统设置, 见下文 "Comentario 评论"
+      [params.page.comment.comentario]
+        # Comentario 服务器的地址, 它提供 "/comentario.js"
+        url = ""
+        # 为空时使用页面的语言
+        lang = ""
+        # 嵌套回复的最大层级, 1 表示不嵌套, 为 0 时使用 Comentario 的默认值 (10)
+        maxLevel = 0
+        # 实时显示新发表的评论
+        liveUpdate = true
+        # 使用主题的字体, 而不是 Comentario 的字体
+        noFonts = true
+        # 覆盖 Comentario 样式的样式表地址, 或设为 "false" 不加载 Comentario 的样式
+        cssOverride = ""
+      # {{< version 0.4.3 >}} {{< link "https://remark42.com/" "Remark42" >}} 评论系统设置, 见下文 "Remark42 评论"
+      [params.page.comment.remark42]
+        # Remark42 服务器的地址 (即其 REMARK_URL), 它提供 "/web/embed.mjs"
+        host = ""
+        # 站点 ID, 即服务器的 SITE, 为空时使用 Remark42 的默认值 "remark"
+        siteId = ""
+        # 为空时使用页面的语言
+        locale = ""
+        # 初始显示的顶层评论数, 为 0 时使用 Remark42 的默认值
+        maxShownComments = 0
+        # 允许读者通过邮件订阅回复
+        showEmailSubscription = true
+        # 允许读者通过 RSS 订阅评论
+        showRssSubscription = true
+        # 隐藏格式工具栏和预览按钮
+        simpleView = false
+        # 隐藏带有 Remark42 链接的页脚
+        noFooter = false
+    # {{< version 0.2.7 >}} 第三方库配置
+    [params.page.library]
+      [params.page.library.css]
+        # someCSS = "some.css"
+        # 位于 "assets/"
+        # 或者
+        # someCSS = "https://cdn.example.com/some.css"
+      [params.page.library.js]
+        # someJavascript = "some.js"
+        # 位于 "assets/"
+        # 或者
+        # someJavascript = "https://cdn.example.com/some.js"
+    # {{< version 0.2.10 changed >}} 页面 SEO 配置
+    [params.page.seo]
+      # 图片 URL
+      images = []
+      # 出版者信息
+      [params.page.seo.publisher]
+        name = ""
+        logoUrl = ""
+
+  # {{< version 0.2.5 >}} TypeIt 配置
+  [params.typeit]
+    # 每一步的打字速度 (单位是毫秒)
+    speed = 100
+    # 光标的闪烁速度 (单位是毫秒)
+    cursorSpeed = 1000
+    # 光标的字符 (支持 HTML 格式)
+    cursorChar = "|"
+    # 打字结束之后光标的持续时间 (单位是毫秒, "-1" 代表无限大)
+    duration = -1
+
+  # 网站验证代码，用于 Google/Bing/Yandex/Pinterest/Baidu
+  [params.verification]
+    google = ""
+    bing = ""
+    yandex = ""
+    pinterest = ""
+    baidu = ""
+
+  # {{< version 0.4.0 >}} 安全配置
+  [params.security]
+    # 当无法设置 HTTP 响应头时使用的 Content-Security-Policy meta 标签
+    # https://content-security-policy.com/examples/meta/
+    contentSecurityPolicy = ""
+    # {{< version 0.4.2 >}} <meta name="referrer"> 标签的引荐来源策略
+    # 设置为 "no-referrer" 则完全不发送 Referer 请求头
+    referrerPolicy = "strict-origin-when-cross-origin"
+    # {{< version 0.4.2 >}} Mermaid 安全级别 ["strict", "loose"], 在 params.page.mermaid.renderer 为 "mermaid" 时使用
+    # "loose" 允许图表中的点击事件和 HTML 标签
+    mermaidSecurityLevel = "strict"
+
+  # {{< version 0.2.10 >}} 网站 SEO 配置
+  [params.seo]
+    # 图片 URL
+    image = ""
+    # 缩略图 URL
+    thumbnailUrl = ""
+
+  # {{< version 0.2.0 >}} 网站分析配置
+  [params.analytics]
+    # 是否在文章页脚显示 GoatCounter 浏览量 (仅在设置了 goatCounter.code 时有效), 默认不设置
+    enable = false
+    # Google Analytics
+    [params.analytics.google]
+      id = ""
+      # {{< version 0.3.1 >}} 是否遵循浏览器的 “Do Not Track” 设置
+      respectDoNotTrack = false
+    # Fathom Analytics
+    [params.analytics.fathom]
+      id = ""
+      # 自行托管追踪器时的主机路径
+      server = ""
+    # Plausible Analytics
+    [params.analytics.plausible]
+      dataDomain = ""
+    # Yandex Metrica
+    [params.analytics.yandexMetrica]
+      id = ""
+    # {{< version 0.3.1 >}} GoatCounter Analytics
+    [params.analytics.goatCounter]
+      # 你的站点代码, 即 https://<code>.goatcounter.com 中的 code
+      code = ""
+
+  # {{< version 0.2.7 >}} Cookie 许可配置
+  [params.cookieconsent]
+    enable = false
+    # 用于 Cookie 许可横幅的文本字符串
+    [params.cookieconsent.content]
+      message = ""
+      dismiss = ""
+      link = ""
+
+  # {{< version 0.4.3 changed >}} 第三方库文件的 CDN 设置
+  [params.cdn]
+    # CDN 数据文件名称, 默认是 "" (使用主题自带的库文件)
+    # ["jsdelivr.yml", "jsdelivr.fastly.yml", "jsdelivr.cloudflare.yml", "unpkg.yml"]
+    # 位于主题的 "assets/data/cdn/" 目录
+    # 可以在你的项目下相同路径存放你自己的数据文件:
+    # "assets/data/cdn/"
+    data = ""
+
+# Hugo 解析文档的配置
+[markup]
+  # {{< link "https://gohugo.io/content-management/syntax-highlighting" "语法高亮设置" >}}
+  [markup.highlight]
+    codeFences = true
+    guessSyntax = true
+    lineNos = true
+    lineNumbersInTable = true
+    # false 是必要的设置
+    # ({{< link "https://github.com/dillonzq/LoveIt/issues/158" >}})
+    noClasses = false
+  # Goldmark 是 Hugo 0.60 以来的默认 Markdown 解析库
+  [markup.goldmark]
+    [markup.goldmark.extensions]
+      definitionList = true
+      footnote = true
+      linkify = true
+      strikethrough = true
+      table = true
+      taskList = true
+      typographer = true
+    [markup.goldmark.renderer]
+      # 是否在文档中直接使用 HTML 标签
+      unsafe = true
+  # 目录设置
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 6
+
+# 网站地图配置
+[sitemap]
+  changefreq = "weekly"
+  filename = "sitemap.xml"
+  priority = 0.5
+
+# {{< link "https://gohugo.io/content-management/urls#permalinks" "Permalinks 配置" >}}
+[Permalinks]
+  # posts = ":year/:month/:contentbasename"
+  posts = ":contentbasename"
+
+# {{< link "https://gohugo.io/configuration/privacy/" "隐私信息配置" >}}
+[privacy]
+  # {{< version 0.3.1 changed >}} Google Analytics 相关隐私设置 (也能在 params.analytics.google 配置)
+  [privacy.googleAnalytics]
+    # ...
+  [privacy.twitter]
+    # ...
+  [privacy.youtube]
+    # ...
+
+# {{< version 0.4.2 >}} llms.txt 的输出格式, 参见 [Markdown 输出和 llms.txt](#llms-txt)
+[outputFormats.llms]
+  baseName = "llms"
+  mediaType = "text/plain"
+  isPlainText = true
+  notAlternative = true
+
+# 用于 Hugo 输出文档的设置
+[outputs]
+  # {{< version 0.4.2 changed >}}
+  home = ["HTML", "RSS", "JSON", "llms"]
+  # "markdown" 是 Hugo 内置的输出格式, 用于生成页面的 .md 版本
+  page = ["HTML", "markdown"]
+  section = ["HTML", "RSS"]
+  taxonomy = ["HTML", "RSS"]
+```
+
+{{< admonition >}}
+请注意, 本文档其他部分将详细解释其中一些参数.
+{{< /admonition >}}
+
+{{< admonition note "Hugo 的运行环境" >}}
+`hugo serve` 的默认运行环境是 `development`,
+而 `hugo` 的默认运行环境是 `production`.
+
+由于本地 `development` 环境的限制,
+**评论系统**, **CDN** 和 **fingerprint** 不会在 `development` 环境下启用.
+{{< version 0.4.3 >}} 在 `production` 以外的环境中, 每个页面还会要求搜索引擎不要收录它 (参考 [搜索引擎和 robots.txt](#robots)).
+
+你可以使用 `hugo serve -e production` 命令来开启这些特性.
+{{< /admonition >}}
+
+{{< admonition tip "每个页面一个评论系统" >}}
+{{< version 0.4.3 changed >}}
+
+每个页面只显示一个评论系统: `type` 指定的那个, 使用它自己部分中的配置.
+其他评论系统的部分可以留在配置中, 它们不会被使用.
+页面可以在前置参数中用 `comment.type` 选择其他评论系统,
+`comment: false` (或 `comment` 下的 `enable: false`) 隐藏页面的评论.
+`comment: true` 即使在网站配置中 `enable = false` 时也会在页面上显示评论.
+
+```toml
+[params.page.comment]
+  enable = true
+  type = "giscus"
+  [params.page.comment.giscus]
+    repo = "owner/repo"
+    # ...
+```
+
+此前每个评论系统都有自己的 `enable`, 一个页面可以同时显示多个评论系统.
+这个 `enable` 已[弃用](#deprecated-options): 在 0.5.0 之前, 没有设置 `type` 的页面
+按上面配置中的顺序显示第一个 `enable = true` 的评论系统 (前置参数中开启的优先),
+开启了多个时构建会输出警告.
+前置参数中某个评论系统下的 `enable: false` 仍会在页面上隐藏该评论系统.
+请删除它: 页面不需要评论时设置 `comment: false`, 要显示其他评论系统时设置 `comment.type`.
+{{< /admonition >}}
+
+{{< admonition warning "关于评论系统" >}}
+新网站推荐使用 [giscus](https://giscus.app/zh-CN).
+它把评论存储在 GitHub Discussions 中, 网站中不需要放置任何密钥.
+以下内容核实于 2026 年 11 月 26 日.
+
+**Gitalk**: 主题内置的是 Gitalk 1.8.0, 它通过 GitHub OAuth App 让访客登录.
+你配置的 `clientSecret` 会写入每个启用 Gitalk 评论的页面,
+任何人都可以在页面源代码中看到它.
+访客登录时, Gitalk 1.x 还会通过第三方运营的 CORS 代理 (`cors-anywhere.azm.workers.dev`)
+把登录 code 和这个密钥发送给 GitHub,
+而主题没有提供修改该代理的选项.
+[Gitalk 仓库](https://github.com/gitalk/gitalk) 现已将 1.x 版本标记为停止维护 (end-of-life).
+如果继续使用 Gitalk, 请使用一个仅用于这些评论的 OAuth App.
+
+**Commento**: 主题从 `https://cdn.commento.io/js/commento.js` 加载 Commento 托管服务的脚本,
+并且没有提供使用自托管 Commento 服务器的选项.
+用户在 2025 年 12 月[报告 commento.io 无法访问](https://news.ycombinator.com/item?id=46196323),
+而在 2026 年 11 月 26 日, 请求 `https://commento.io/` 或上面的脚本地址时,
+会被重定向到一个无关的第三方页面 (或返回 HTTP 404), 而不是提供 Commento 服务.
+请不要启用此选项, 否则浏览器会从一个已不再提供 Commento 的域名加载脚本.
+[开源代码](https://gitlab.com/commento/commento) 自 2021 年 2 月以来没有新的提交.
+如果你运行自己的 Commento 服务器, 此选项也无法指向它.
+[Comentario](https://comentario.app/) 是 Commento 的一个仍在维护的分支, 可以导入 Commento 的评论,
+主题通过 `params.page.comment.comentario` 支持它 (见下文 "Comentario 评论").
+
+**Valine**: {{< version 0.4.3 changed >}} 主题不再包含 Valine, `type = "valine"` 不显示评论, 构建时会输出警告.
+Valine 把评论存储在 [LeanCloud](https://docs.leancloud.cn/) 应用中,
+而 LeanCloud [将于 2027 年 1 月 12 日关闭所有对外服务](https://docs.leancloud.cn/sdk/announcements/sunset-announcement/),
+并表示此后会永久销毁留存的用户数据或对其进行匿名化处理.
+请在此日期之前导出你的评论并迁移到其他评论系统:
+[Twikoo](https://twikoo.js.org/) 和 [Waline](https://waline.js.org/migration/valine.html) 可以导入 Valine 的评论.
+{{< /admonition >}}
+
+{{< admonition tip "Twikoo 评论" >}}
+{{< version 0.4.3 >}}
+
+[Twikoo](https://twikoo.js.org/) 需要你自己部署的 Twikoo 服务端
+(见 [Twikoo 文档](https://twikoo.js.org/backend.html)).
+将 `envId` 设置为服务端的地址, 若服务端部署在腾讯云云开发上, 则设置为环境的 ID:
+
+```toml
+[params.page.comment]
+  enable = true
+  type = "twikoo"
+  [params.page.comment.twikoo]
+    envId = "https://twikoo.example.com"
+```
+
+主题内置了 Twikoo 客户端, 使用 `assets/lib/twikoo/` 中的内置文件, 或从 `params.cdn.data` 配置的 CDN 加载它.
+`envId` 不是 `http://` 或 `https://` 链接时, 主题会加载包含腾讯云云开发 SDK 的较大版本.
+Twikoo 有页面语言的翻译 (英语, 简体中文, 繁体中文, 日语, 韩语, 越南语或印度尼西亚语) 时,
+客户端使用页面的语言, 否则使用英语.
+设置 `lang` 可以选择其他翻译, 例如 `zh-HK` 或 `uz-UZ`.
+由站点提供的客户端从 `lib/twikoo/locales/` 导入英语和简体中文以外的翻译, 主题会一并部署这些文件.
+
+设置 `pageview = true` 可以在文章元信息中显示文章的浏览量.
+浏览量由 Twikoo 服务端按页面路径统计: 每次加载都会计数, 显示的数字不含本次浏览.
+在 `localhost` 上既不统计也不显示浏览量, 请在部署后的站点上查看.
+{{< /admonition >}}
+
+{{< admonition tip "Mastodon 评论" >}}
+{{< version 0.4.2 >}}
+
+设置 `type = "mastodon"` 后, 页面的评论就是 [Mastodon](https://joinmastodon.org/)
+或其他支持 Mastodon API 的联邦宇宙服务器上一条帖子的公开回复.
+先发布一条介绍该页面的帖子, 再在页面的前置参数中设置它的链接:
+
+```yaml
+comment:
+  enable: true
+  type: mastodon
+  mastodon:
+    url: https://mastodon.social/@user/113456789012345678
+```
+
+访客用自己的联邦宇宙账号回复这条帖子来发表评论, 页面上没有评论框.
+评论区进入视野时, 访客的浏览器会从链接所在的服务器读取这条帖子和它的回复
+(`/api/v1/statuses/:id` 和 `/api/v1/statuses/:id/context`),
+因此该服务器能看到访客的 IP 地址.
+只显示该服务器已知的公开和不公开列出的回复,
+需要登录才能访问 API 的服务器无法使用.
+回复内容经过 [DOMPurify](https://github.com/cure53/DOMPurify) 过滤,
+主题使用 `assets/lib/dompurify/` 中的内置文件, 或从 `params.cdn.data` 配置的 CDN 加载它.
+设置了 `params.fingerprint` 时, 指向内置版本的 CDN 链接 (`dompurify@<版本>/dist/purify.min.js`, 与主题的 CDN 数据文件相同) 会通过 SRI 与内置文件比对校验.
+{{< /admonition >}}
+
+{{< admonition tip "Comentario 评论" >}}
+{{< version 0.4.3 >}}
+
+[Comentario](https://comentario.app/) 是一个需要你自行部署的开源评论服务器,
+可以导入 Commento, Disqus 和 WordPress 的评论.
+先在 Comentario 管理界面中登记你的网站域名, 再设置服务器的地址:
+
+```toml
+[params.page.comment]
+  enable = true
+  type = "comentario"
+  [params.page.comment.comentario]
+    url = "https://comments.example.com"
+```
+
+主题从这个地址加载 `comentario.js`, 并在 `<comentario-comments>` 元素中显示评论,
+因此每位访客的浏览器都会连接你的 Comentario 服务器.
+Comentario 按页面 URL 的路径保存评论, 因此同一页面的不同语言版本各有各的评论.
+元素的 `theme` 属性跟随网站的主题.
+Comentario 3.18.0 及以上版本会在切换主题时立即重绘评论, 更早版本的服务器需要刷新页面后才显示新的主题.
+`lang` 为空时, Comentario 使用页面的语言, 不支持该语言时使用英语.
+地址不是服务器的 http(s) 地址 (或带有用户名, 查询参数或片段) 时, 构建时会输出警告, 页面不显示评论.
+{{< /admonition >}}
+
+{{< admonition tip "Remark42 评论" >}}
+{{< version 0.4.3 >}}
+
+[Remark42](https://remark42.com/) 是一个需要你自行部署的开源评论服务器 (1.17.0 及以上版本),
+可以导入 Disqus, WordPress 和 Commento 的评论.
+设置服务器的地址 (即其 `REMARK_URL`), 以及其 `SITE` (不是默认的 `remark` 时).
+服务器设置了 `ALLOWED_HOSTS` 时, 其中须包含你网站的域名.
+
+```toml
+[params.page.comment]
+  enable = true
+  type = "remark42"
+  [params.page.comment.remark42]
+    host = "https://remark42.example.com"
+    siteId = "remark"
+```
+
+主题从这个地址加载 `web/embed.mjs`, 它在 iframe 中显示评论,
+因此每位访客的浏览器都会连接你的 Remark42 服务器.
+Remark42 从 1.17.0 起提供 `web/embed.mjs`; 更早版本的服务器, 或只提供 `web/embed.js` 的代理或 CDN, 不会显示评论.
+Remark42 按页面的永久链接保存评论, 因此同一页面的不同语言版本各有各的评论.
+评论跟随网站的主题, 切换主题时也会立即切换.
+`locale` 为空时, Remark42 使用页面的语言, 不支持该语言时使用英语.
+地址不是服务器的 http(s) 地址 (或带有用户名, 查询参数或片段) 时, 构建时会输出警告, 页面不显示评论.
+{{< /admonition >}}
+
+{{< admonition tip "关于 CDN 配置的技巧" >}}
+{{< version 0.4.3 changed >}}
+
+```toml
+[params.cdn]
+  # CDN 数据文件名称, 默认是 "" (使用主题自带的库文件)
+  # ["jsdelivr.yml", "jsdelivr.fastly.yml", "jsdelivr.cloudflare.yml", "unpkg.yml"]
+  data = ""
+```
+
+主题默认从你的网站提供主题自带的第三方库文件, 页面不会从 CDN 加载任何库.
+将 `data` 设置为 `"jsdelivr.yml"` (或其他 CDN 数据文件) 可改为从 CDN 加载.
+只有 `production` 环境会使用 CDN, 其他环境始终使用主题自带的库文件.
+默认的 CDN 数据文件位于主题的 `assets/data/cdn/` 目录.
+可以在你的项目下相同路径存放你自己的数据文件: `assets/data/cdn/`.
+如果 `data` 指定的文件不存在, 构建时会输出警告, 并使用主题自带的本地文件.
+{{< /admonition >}}
+
+{{< admonition tip "关于社交链接配置的技巧" >}}
+{{< version 0.2.0 >}}
+
+你可以直接配置你的社交 ID 来生成一个默认社交链接和图标:
+
+```toml
+[params.social]
+  Mastodon = "@xxxx"
+```
+
+生成的社交链接是 `https://mastodon.technology/@xxxx`.
+
+或者你可以通过一个字典来设置更多的选项:
+
+```toml
+[params.social]
+  [params.social.Mastodon]
+    # 排列图标时的权重 (权重越大, 图标的位置越靠后)
+    weight = 0
+    # 你的社交 ID
+    id = "@xxxx"
+    # 你的社交链接的前缀
+    prefix = "https://mastodon.social/"
+    # 当鼠标停留在图标上时的提示内容
+    title = "Mastodon"
+```
+
+所有支持的社交链接的默认数据位于主题的 `assets/data/social.yml`.
+你可以参考它来配置你的社交链接.
+{{< /admonition >}}
+
+![完整配置下的预览](complete-configuration-preview.zh-cn.png "完整配置下的预览")
+
+### 3.2 网站图标, 浏览器配置, 网站清单
+
+强烈建议你把:
+
+* apple-touch-icon.png (180x180)
+* favicon-32x32.png (32x32)
+* favicon-16x16.png (16x16)
+* mstile-150x150.png (150x150)
+* android-chrome-192x192.png (192x192)
+* android-chrome-512x512.png (512x512)
+
+放在 `/static` 目录. 利用 [https://realfavicongenerator.net/](https://realfavicongenerator.net/) 可以很容易地生成这些文件.
+
+主题会从站点根目录引用 `site.webmanifest` 和 `safari-pinned-tab.svg`, 可以自定义 `site.webmanifest` 来设置网页应用安装后的主题色和背景色.
+`theme-color` 和 `msapplication-TileColor` meta 标签以及 Safari 图标颜色分别来自 `[params.app]` 中的 `themeColor`, `tileColor` 和 `iconColor`.
+主题不会引用 `browserconfig.xml`, 因此不需要它.
+
+### 3.3 自定义样式 {#style-customization}
+
+{{< version 0.2.8 changed >}}
+
+{{< admonition note "自定义样式需要 Dart Sass" >}}
+{{< version 0.4.3 changed >}} 主题附带由 :(fab fa-sass): SCSS 编译好的 :(fab fa-css3): CSS.
+当你的网站修改了主题样式时, Hugo 会使用 [**Dart Sass**](https://gohugo.io/functions/css/sass/#dart-sass) 重新编译, 这时需要安装它.
+
+以下情况算作修改了主题样式: `assets/css/_override.scss` 或 `assets/css/_custom.scss` 中除了注释还有其他内容
+(`/*! ... */` 注释也算, 因为 Sass 会把它保留在 CSS 中),
+或者 `assets/css` 下有其他 `.scss` 或 `.sass` 文件, 或者 `assets/lib/modern-normalize` 下有文件, 即使样式没有导入它们.
+如果没有安装 Dart Sass, 构建会失败, 错误信息中会列出这些文件.
+{{< /admonition >}}
+
+通过定义自定义 `.scss` 样式文件, **LoveIt** 主题支持可配置的样式.
+
+包含自定义 `.scss` 样式文件的目录相对于 **你的项目根目录** 的路径为 `assets/css`.
+
+在 `assets/css/_override.scss` 中, 你可以覆盖主题的 `assets/css/_variables.scss` 中的变量以自定义样式.
+
+这是一个例子:
+
+```scss
+@import url('https://fonts.googleapis.com/css?family=Fira+Mono:400,700&display=swap&subset=latin-ext');
+$code-font-family: Fira Mono, Source Code Pro, Menlo, Consolas, Monaco, monospace;
+```
+
+在 `assets/css/_custom.scss` 中, 你可以添加一些 CSS 样式代码以自定义样式.
+
+### 3.4 Markdown 输出和 llms.txt {#llms-txt}
+
+{{< version 0.4.2 >}}
+
+使用 Hugo 内置的 `markdown` 输出格式, 每个页面在 `index.html` 旁边还会生成一个 `index.md`:
+
+```toml
+[outputs]
+  page = ["HTML", "markdown"]
+```
+
+有这个输出的每个页面都会在 `<head>` 中用 `<link rel="alternate" type="text/markdown">` 链接它的 Markdown 版本, 工具和 LLM 爬虫无需解析页面就能找到它.
+`[params.page]` 中的 `linkToMarkdown` 还会在文章底部显示指向它的链接.
+
+主题还提供了一个默认的 [llms.txt](https://llmstxt.org/) 模板 `layouts/home.llms.txt`.
+要生成 `/llms.txt`, 在你的 [网站配置](#site-configuration) 中定义 `llms` 输出格式, 并把它加入 `home` 的 outputs:
+
+```toml
+[outputFormats.llms]
+  baseName = "llms"
+  mediaType = "text/plain"
+  isPlainText = true
+  notAlternative = true
+
+[outputs]
+  home = ["HTML", "RSS", "JSON", "llms"]
+  page = ["HTML", "markdown"]
+```
+
+`llms.txt` 以网站标题和 `[params]` 中的 `description` 开头.
+它先在以网站语言显示的 "页面" 标题下列出不属于任何章节的页面, 再在以章节标题为标题的小节下列出每个顶级章节的页面, 包括嵌套章节中的页面.
+每个页面有 Markdown 版本时链接到 Markdown 版本, 否则链接到 HTML 页面, 并附上其前置参数中的 `description`.
+对搜索隐藏的页面 (`hiddenFromSearch`) 以及两者都不生成的页面不会列出.
+多语言网站的每种语言各有一个 `llms.txt`, 位于该语言的根目录, 例如 `/zh-cn/llms.txt`.
+每个页面都会用 `<link rel="describedby">` 链接其语言的 `llms.txt`.
+
+要修改内容, 把主题的 `layouts/home.llms.txt` 复制到你项目的 `layouts/home.llms.txt` 再编辑.
+
+{{< admonition warning "删除旧的 Markdown 输出设置" >}}
+基于早期版本示例的网站配置用下面的设置生成 `.md` 文件:
+
+```toml
+[mediaTypes]
+  [mediaTypes."text/plain"]
+    suffixes = ["md"]
+
+[outputFormats.MarkDown]
+  mediaType = "text/plain"
+  isPlainText = true
+  isHTML = false
+```
+
+在加入 `llms` 输出格式之前删除这两项, 并在 `page` 的 outputs 中使用 `markdown`.
+否则 `text/plain` 文件会以 `.md` 结尾: Hugo 会查找 `home.llms.md` 而不生成 `llms.txt`, 并且再也找不到页面的 Markdown 模板.
+{{< /admonition >}}
+
+### 3.5 搜索引擎和 robots.txt {#robots}
+
+{{< version 0.4.3 >}}
+
+在 `production` 以外的[运行环境](https://gohugo.io/methods/hugo/environment/)中, 例如使用 `hugo --environment staging` 构建的预发布网站,
+每个页面和别名重定向页面都有 `<meta name="robots" content="noindex, nofollow">`,
+这样抓取了预览部署的搜索引擎会把它排除在搜索结果之外.
+只把 `production` 环境的构建结果部署为公开网站. Hugo 默认在 `production` 环境中构建.
+
+{{< admonition warning "搜索引擎必须能够抓取页面" >}}
+搜索引擎只有在可以抓取一个页面时才能看到它的 `noindex` meta 标签.
+主题的 `robots.txt` 允许爬虫抓取所有页面, 在 `production` 以外的环境中也是如此; 对一个页面使用 `Disallow` 规则反而可能让它的 URL 留在搜索结果中.
+必须保密的预览需要在托管平台上使用密码或其他身份验证: `noindex` 只能把公开的页面排除在搜索结果之外.
+这个 meta 标签也不覆盖图片和 PDF 等文件; 对于必须排除在搜索结果之外的公开文件, 请让托管平台发送 `X-Robots-Tag: noindex` 响应头.
+{{< /admonition >}}
+
+在 `production` 环境中, front matter 中设置了 `hiddenFromSearchEngines: true` 的页面会有 `<meta name="robots" content="noindex">`, 并且不会出现在 `sitemap.xml` 中, 包括其翻译页面的 `hreflang` 备用链接.
+在 `[params.page]` 中设置 `hiddenFromSearchEngines = true` 可以默认隐藏所有页面, 然后在页面的 front matter 中设置 `hiddenFromSearchEngines: false` 重新显示这个页面.
+front matter 中设置了 `sitemap.disable: true` 的页面在 `sitemap.xml` 中没有自己的条目, 但和 Hugo 一样, 仍然可能作为其翻译页面的备用链接出现.
+
+在 `enableRobotsTXT = true` 时, `robots.txt` 允许所有爬虫.
+在 `production` 环境中, 它还会链接 `baseURL` 下以[站点地图配置](https://gohugo.io/configuration/sitemap/)中的 `filename` (默认为 `sitemap.xml`) 命名的站点地图.
+爬虫只读取主机根目录下的 `robots.txt`: 如果 `baseURL` 带有路径, 例如 `https://example.org/project/`, 请把规则和 `Sitemap` 行放到主机根目录的 `robots.txt` 中.
+如果要添加你自己的规则, 或者在关闭站点地图后删除 `Sitemap` 行, 把主题的 `layouts/robots.txt` 复制到你项目的 `layouts/robots.txt` 并编辑它.
+
+## 4 多语言和 i18n
+
+**LoveIt** 主题完全兼容 Hugo 的多语言模式, 并且支持在网页上切换语言.
+
+![语言切换](language-switch.gif "语言切换")
+
+### 4.1 兼容性 {#language-compatibility}
+
+| 语言                       | Hugo 代码 | HTML `lang` 属性 |        主题文档         |
+|:---------------------------|:---------:|:----------------:|:-----------------------:|
+| 英语                       |   `en`    |       `en`       | :(far fa-check-square): |
+| 简体中文                   |  `zh-cn`  |     `zh-CN`      | :(far fa-check-square): |
+| 繁体中文                   |  `zh-tw`  |     `zh-TW`      |    :(far fa-square):    |
+| 法语                       |   `fr`    |       `fr`       |    :(far fa-square):    |
+| 波兰语                     |   `pl`    |       `pl`       |    :(far fa-square):    |
+| 葡萄牙语(巴西)             |  `pt-br`  |     `pt-BR`      |    :(far fa-square):    |
+| 意大利语                   |   `it`    |       `it`       |    :(far fa-square):    |
+| 西班牙语                   |   `es`    |       `es`       |    :(far fa-square):    |
+| 德语                       |   `de`    |       `de`       |    :(far fa-square):    |
+| 塞尔维亚语                 |   `sr`    |       `sr`       |    :(far fa-square):    |
+| 俄语                       |   `ru`    |       `ru`       |    :(far fa-square):    |
+| 罗马尼亚语                 |   `ro`    |       `ro`       |    :(far fa-square):    |
+| 越南语                     |   `vi`    |       `vi`       |    :(far fa-square):    |
+| 阿拉伯语                   |   `ar`    |       `ar`       |    :(far fa-square):    |
+| 加泰罗尼亚语               |   `ca`    |       `ca`       |    :(far fa-square):    |
+| 泰语                       |   `th`    |       `th`       |    :(far fa-square):    |
+| 泰卢固语                   |   `te`    |       `te`       |    :(far fa-square):    |
+| 印尼语                     |   `id`    |       `id`       |    :(far fa-square):    |
+| 土耳其语                   |   `tr`    |       `tr`       |    :(far fa-square):    |
+| 韩语                       |   `ko`    |       `ko`       |    :(far fa-square):    |
+| 印地语                     |   `hi`    |       `hi`       |    :(far fa-square):    |
+| 荷兰语                     |   `nl`    |       `nl`       |    :(far fa-square):    |
+| 孟加拉语                   |   `bn`    |       `bn`       |    :(far fa-square):    |
+| 日语 {{< version 0.3.1 >}} |   `ja`    |       `ja`       |    :(far fa-square):    |
+| 瑞典语 {{< version 0.3.1 >}} |   `sv`    |       `sv`       |    :(far fa-square):    |
+| 乌克兰语 {{< version 0.3.0 >}} |   `uk`    |       `uk`       |    :(far fa-square):    |
+
+### 4.2 基本配置
+
+学习了 [Hugo如何处理多语言网站](https://gohugo.io/content-management/multilingual) 之后, 请在 [站点配置](#site-configuration) 中定义你的网站语言.
+
+例如, 一个支持英语, 中文和法语的网站配置:
+
+```toml
+# 设置默认的语言 ["en", "zh-cn", "fr", "pl", ...]
+defaultContentLanguage = "zh-cn"
+
+[languages]
+  [languages.en]
+    weight = 1
+    title = "My New Hugo Site"
+    locale = "en"
+    label = "English"
+    [[languages.en.menu.main]]
+      weight = 1
+      identifier = "posts"
+      pre = ""
+      post = ""
+      name = "Posts"
+      url = "/posts/"
+      title = ""
+    [[languages.en.menu.main]]
+      weight = 2
+      identifier = "tags"
+      pre = ""
+      post = ""
+      name = "Tags"
+      url = "/tags/"
+      title = ""
+    [[languages.en.menu.main]]
+      weight = 3
+      identifier = "categories"
+      pre = ""
+      post = ""
+      name = "Categories"
+      url = "/categories/"
+      title = ""
+
+  [languages.zh-cn]
+    weight = 2
+    title = "我的全新 Hugo 网站"
+    locale = "zh-CN"
+    label = "简体中文"
+    hasCJKLanguage = true
+    [[languages.zh-cn.menu.main]]
+      weight = 1
+      identifier = "posts"
+      pre = ""
+      post = ""
+      name = "文章"
+      url = "/posts/"
+      title = ""
+    [[languages.zh-cn.menu.main]]
+      weight = 2
+      identifier = "tags"
+      pre = ""
+      post = ""
+      name = "标签"
+      url = "/tags/"
+      title = ""
+    [[languages.zh-cn.menu.main]]
+      weight = 3
+      identifier = "categories"
+      pre = ""
+      post = ""
+      name = "分类"
+      url = "/categories/"
+      title = ""
+
+  [languages.fr]
+    weight = 3
+    title = "Mon nouveau site Hugo"
+    locale = "fr"
+    label = "Français"
+    [[languages.fr.menu.main]]
+      weight = 1
+      identifier = "posts"
+      pre = ""
+      post = ""
+      name = "Postes"
+      url = "/posts/"
+      title = ""
+    [[languages.fr.menu.main]]
+      weight = 2
+      identifier = "tags"
+      pre = ""
+      post = ""
+      name = "Balises"
+      url = "/tags/"
+      title = ""
+    [[languages.fr.menu.main]]
+      weight = 3
+      identifier = "categories"
+      pre = ""
+      post = ""
+      name = "Catégories"
+      url = "/categories/"
+      title = ""
+```
+
+然后, 对于每个新页面, 将语言代码附加到文件名中.
+
+单个文件 `my-page.md` 需要分为三个文件:
+
+* 英语: `my-page.en.md`
+* 中文: `my-page.zh-cn.md`
+* 法语: `my-page.fr.md`
+
+{{< admonition >}}
+请注意, 菜单中仅显示翻译的页面. 它不会替换为默认语言内容.
+{{< /admonition >}}
+
+{{< admonition tip >}}
+也可以使用 [文章前置参数](https://gohugo.io/content-management/multilingual#translate-your-content) 来翻译网址.
+{{< /admonition >}}
+
+### 4.3 修改默认的翻译字符串
+
+翻译字符串用于在主题中使用的常见默认值.
+目前提供[一些语言](#language-compatibility)的翻译, 但你可能自定义其他语言或覆盖默认值.
+
+要覆盖默认值, 请在你项目的 i18n 目录 `i18n/<languageCode>.toml` 中创建一个新文件，并从主题的 `i18n/en.toml` 中获得提示.
+
+另外, 由于你的翻译可能会帮助到其他人, 请花点时间通过 [:(fas fa-code-branch): 创建一个 PR](https://github.com/dillonzq/LoveIt/pulls) 来贡献主题翻译, 谢谢!
+
+## 5 搜索
+
+{{< version 0.2.0 >}}
+
+基于 [Fuse.js](https://fusejs.io/), [algolia](https://www.algolia.com/) 或 [Pagefind](https://pagefind.app/), **LoveIt** 主题支持搜索功能.
+{{< version 0.4.3 changed >}} Lunr.js 已移除; 在 0.5.0 之前, [弃用的](#deprecated-options) `type = "lunr"` 会改用 Fuse.js 搜索.
+
+### 5.1 输出配置
+
+为了生成搜索功能所需要的 `index.json`, 请在你的 [网站配置](#site-configuration) 中添加 `JSON` 输出文件类型到 `outputs` 部分的 `home` 字段中.
+`fuse` 和 `algolia` 需要这个文件; `pagefind` 自行生成索引, 不需要它.
+{{< version 0.4.3 changed >}} 只有 `params.search.enable` 为 `true` 且 `type` 不是 `"pagefind"` 时, 这个文件才会列出页面; 否则它是一个空数组 `[]`.
+
+```toml
+[outputs]
+  home = ["HTML", "RSS", "JSON"]
+```
+
+### 5.2 搜索配置
+
+基于 Hugo 生成的 `index.json` 文件, 你可以激活搜索功能.
+
+这是你的 [网站配置](#site-configuration) 中的搜索部分:
+
+```toml
+[params.search]
+  enable = true
+  # {{< version 0.4.3 changed >}} 搜索引擎的类型 ["fuse", "algolia", "pagefind"] ("lunr" 已弃用)
+  type = "fuse"
+  # 文章内容最长索引长度
+  contentLength = 4000
+  # 搜索框的占位提示语
+  placeholder = ""
+  # {{< version 0.2.1 >}} 最大结果数目
+  maxResultLength = 10
+  # {{< version 0.2.3 >}} 结果内容片段长度
+  snippetLength = 30
+  # {{< version 0.2.1 >}} 搜索结果中高亮部分的 HTML 标签
+  highlightTag = "em"
+  # {{< version 0.2.4 >}} 是否在搜索索引中使用基于 baseURL 的绝对路径
+  absoluteURL = false
+  [params.search.algolia]
+    index = ""
+    appID = ""
+    searchKey = ""
+  # {{< version 0.4.0 >}} {{< link "https://fusejs.io/api/options.html" "Fuse.js" >}} 选项
+  [params.search.fuse]
+    isCaseSensitive = false
+    minMatchCharLength = 2
+    findAllMatches = false
+    location = 0
+    threshold = 0.3
+    distance = 100
+    ignoreLocation = true # {{< version 0.4.3 changed >}} 在内容的任意位置匹配
+  # {{< version 0.4.0 >}} {{< link "https://pagefind.app/" "Pagefind" >}} 配置
+  [params.search.pagefind]
+    # Pagefind 索引所在目录, 相对于 baseURL
+    basePath = "/_pagefind/"
+```
+
+{{< admonition note "怎样选择搜索引擎?" >}}
+以下是几种搜索引擎的对比:
+
+* `fuse` {{< version 0.4.0 >}} (默认 {{< version 0.4.3 >}}): 在浏览器中基于 `index.json` 做模糊搜索, 无需同步到任何服务, 也不需要语言库, 但首次搜索时要下载完整的 `index.json`
+* `algolia`: 高性能并且占用带宽低, 但需要同步 `index.json` 且有 `contentLength` 的限制
+* `pagefind` {{< version 0.4.0 >}}: 静态索引被切分成小块按需加载, 大型网站占用带宽也低, 无需同步到任何服务, 但每次构建后都要重新生成索引
+
+{{< version 0.2.3 >}} 文章内容被 `h2` 和 `h3` HTML 标签切分来提高查询效果并且基本实现全文搜索.
+`contentLength` 用来限制 `h2` 和 `h3` HTML 标签开头的内容部分的最大长度.
+{{< /admonition >}}
+
+{{< admonition tip "关于 algolia 的使用技巧" >}}
+你需要上传 `index.json` 到 algolia 来激活搜索功能. 你可以使用浏览器来上传 `index.json` 文件但是一个自动化的脚本可能效果更好.
+官方提供的 [Algolia CLI](https://github.com/algolia/algolia-cli) 是一个不错的选择.
+为了兼容 Hugo 的多语言模式, 你需要上传不同语言的 `index.json` 文件到对应的 algolia index, 例如 `zh-cn/index.json` 或 `fr/index.json`...
+{{< /admonition >}}
+
+{{< admonition tip "关于 Pagefind 的使用技巧" >}}
+{{< version 0.4.0 >}}
+
+Pagefind 索引的是 Hugo 已经发布的 HTML 文件, 所以每次构建后都要生成索引:
+
+```bash
+hugo
+npx pagefind --site public --output-subdir _pagefind
+```
+
+Hugo 不会从 `public` 中删除已删除或改名的页面, Pagefind 会再次索引它们.
+删除或改名页面后, 请先删除 `public` 再运行 `hugo`.
+关闭搜索或改用其他搜索引擎后也要删除它: 旧的索引会留在 `public` 中并被发布. 不是由 Hugo 生成的文件请放在 `static` 中.
+`npx` 随 [Node.js](https://nodejs.org/) 一起安装; 如果没有 Node.js, 可以使用 [Pagefind 独立可执行文件](https://pagefind.app/docs/installation/), 参数相同.
+
+`--output-subdir` 必须和 `[params.search.pagefind]` 中的 `basePath` 是同一个目录.
+设置了 `hiddenFromSearch` 的页面, 以及关闭了搜索或使用其他搜索引擎的语言的页面, 都不会被索引. 单主机站点运行一次即可索引所有语言.
+[多主机](https://gohugo.io/configuration/languages/#multihost) 站点的每种语言会生成到单独的目录中, 例如 `public/en`.
+请对每种使用 Pagefind 搜索的语言的目录分别运行一次命令, 例如 `npx pagefind --site public/en --output-subdir _pagefind`, 使每个主机都有自己的索引.
+请跳过其他语言的目录; 没有语言使用 Pagefind 搜索时也不要运行这个命令: Pagefind 找不到可索引的页面时会报错.
+
+`hugo server` 不会生成索引. 要预览搜索效果, 请先构建网站, 再启动 Pagefind 自带的服务:
+
+```bash
+npx pagefind --site public --output-subdir _pagefind --serve
+```
+
+预览时 `public` 目录位于根路径. 如果你的 `baseURL` 带有子路径, 请用 `hugo --baseURL /` 构建后再预览.
+多主机站点需要逐个语言预览, 例如 `npx pagefind --site public/en --output-subdir _pagefind --serve`.
+{{< /admonition >}}
+
+## 6 版本迁移 {#migration}
+
+本节介绍如何升级主题, 以及升级到新版本时需要检查的内容.
+如果跳过了若干版本, 请依次按照从你的版本到新版本之间每个版本的指南处理.
+
+### 6.1 升级主题 {#upgrade-the-theme}
+
+升级之前, 请阅读下面的指南和 [更新日志](https://github.com/dillonzq/LoveIt/blob/master/CHANGELOG.md).
+然后按照你安装主题的方式, 把主题切换到最新发布版本:
+
+* **Hugo 模块.** 获取最新发布版本, 然后提交 `go.mod` 和 `go.sum`:
+
+  ```bash
+  hugo mod get github.com/dillonzq/LoveIt@latest
+  ```
+
+* **Git 子模块.** 让子模块跟随 `release` 分支 (没有使用 `-b release` 添加的子模块跟随 `master`),
+  把它更新到该分支的最新提交,
+  然后在你的网站仓库中提交新的版本, 构建服务才会使用它构建:
+
+  ```bash
+  git submodule set-branch --branch release themes/LoveIt
+  git submodule update --remote themes/LoveIt
+  git add .gitmodules themes/LoveIt
+  git commit -m "Upgrade LoveIt"
+  ```
+
+* **Git 克隆.** 获取 `release` 分支并切换到它的最新提交 (没有使用 `-b release` 的克隆位于 `master`):
+
+  ```bash
+  git -C themes/LoveIt fetch origin
+  git -C themes/LoveIt checkout -B release origin/release
+  ```
+
+* **发布版本 .zip 文件.** 下载 [最新发布版本](https://github.com/dillonzq/LoveIt/releases/latest) 的 **Source code (zip)**,
+  用解压出的 `LoveIt-x.y.z` 目录替换 `themes/LoveIt` 目录, 并将其重命名为 `LoveIt`.
+
+如需使用指定的版本, 请改用它的 tag,
+例如 `hugo mod get github.com/dillonzq/LoveIt@v0.4.2` 或 `git -C themes/LoveIt checkout v0.4.2`.
+使用子模块时, 随后要提交 `themes/LoveIt`, 构建服务才会使用那个版本构建.
+如需回到最新发布版本, 再次按照上面的步骤操作即可.
+
+### 6.2 从 0.3.X 升级到 0.4.X {#upgrade-from-0-3}
+
+{{< version 0.4.0 >}}
+
+从 **LoveIt 0.3.X** 升级到 **0.4.X** 时, 请检查以下内容.
+
+#### 6.2.1 必须处理的事项
+
+* **将 Hugo 升级到 0.146.0 或更新版本.** LoveIt 0.3.X 支持的是 Hugo 0.128.0 - 0.145.0.
+* **如果网站需要, 安装 [Dart Sass](https://gohugo.io/functions/css/sass/#dart-sass).**
+  主题不再使用 LibSass 编译, 所以只安装 Hugo extended 版本不足以编译主题样式.
+  从 0.4.3 起, 只有 [自定义样式](#style-customization) 和 `style` shortcode 需要 Dart Sass;
+  你的构建服务 (Netlify, Vercel, GitHub Actions...) 上同样需要安装它.
+* **检查自定义样式.** `assets/css/_override.scss` 和 `assets/css/_custom.scss` 的用法不变,
+  但它们现在由 Dart Sass 编译, 一些 LibSass 能接受的写法可能会产生警告或被拒绝.
+* **检查覆盖的模板.** 主题模板已迁移到 Hugo 的 [新模板系统](https://gohugo.io/templates/lookup-order/),
+  位于 `layouts/_partials`, `layouts/_shortcodes` 和 `layouts/_markup`.
+  如果你的网站覆盖了主题模板, 请和新的模板对照一遍.
+
+#### 6.2.2 行为变化
+
+* **语言配置.** 在 Hugo 0.158.0 或更新版本中, 请使用 `locale` 和 `label` 代替已废弃的 `languageCode` 和 `languageName`.
+* **Polyfill.** 在 0.4.X 中 `params.compatibility.polyfill` 改为从 `cdnjs.cloudflare.com` 加载, 不再使用 `polyfill.io`. LoveIt 0.4.2 移除了 Polyfill 服务, 参见 [弃用的配置](#deprecated-options).
+* **音乐.** 默认的 Meting API 已更换. 可以在 `[params.page.music]` 中设置 `api` 来使用你自己的服务.
+* **Waline.** 内置客户端为 Waline v3, 需要 v1.27.1 及以上的 Waline 服务端.
+
+#### 6.2.3 新增功能
+
+* [Fuse.js 和 Pagefind](#5-搜索) 搜索引擎
+* [Content-Security-Policy](#site-configuration) meta 标签 (`[params.security]`)
+* 数学公式的服务端渲染, Markdown 表格和引用块提示 (alert) 的渲染钩子
+* 主页个人信息副标题下方的额外文本 (`[params.home.profile]` 中的 `extra`)
+
+### 6.3 弃用的配置 {#deprecated-options}
+
+{{< version 0.4.2 >}}
+
+当网站配置使用了弃用的配置项时, `hugo` 每次构建会打印一次如下警告.
+警告会一直打印到「移除于」一列的版本.
+弃用的配置项会在下一个大版本 (0.x.0) 中移除, LoveIt 只在提高支持的 Hugo 最低版本时发布大版本.
+部分配置项已经不再起作用, 处理方式见下表.
+除非使用 `--panicOnWarning` 构建, 否则构建不会失败.
+迁移期间如需让这类构建通过, 可将警告中的 ID 加入 `ignoreLogs`.
+
+```plain
+WARN  LoveIt: "params.compatibility.polyfill" 已于 v0.4.2 弃用, 将在 v0.5.0 移除. ...
+You can suppress this warning by adding the following to your site configuration:
+ignoreLogs = ['loveit-deprecated-params-compatibility-polyfill']
+```
+
+配置项的值不是 `false` 或空字符串时才算使用, 因此从主题配置中复制的 `false` 默认值不会产生警告.
+弃用的取值 (例如 `params.search.type = "lunr"`) 只在配置项设为该值时产生警告.
+
+| 配置项 | 弃用于 | 移除于 | 处理方式 |
+|:-------|:------:|:------:|:---------|
+| `params.compatibility.polyfill` | 0.4.2 | 0.5.0 | 删除该配置. 它已不起作用: 主题不再加载 Polyfill 服务, 主题支持的浏览器也不需要它. |
+| `params.compatibility.objectFit` | 0.4.2 | 0.5.0 | 删除该配置. 它已不起作用: 主题不再加载 object-fit-images, 主题支持的浏览器原生支持 `object-fit`. |
+| `params.cdn.autocompleteJS` | 0.4.2 | 0.5.0 | 删除该配置. 搜索不再使用 autocomplete.js. |
+| `params.page.comment.<name>.enable` (任一评论系统) | 0.4.3 | 0.5.0 | 改为设置 `params.page.comment.type = "<name>"` 并删除该配置; 前置参数中的 `comment.<name>.enable: true` 改为 `comment.type: <name>`, 删除 `comment.<name>.enable: false` (页面不需要评论时设置 `comment: false`, 要显示其他评论系统时设置 `comment.type`). 每个页面只显示一个评论系统. 在此之前, 没有设置 `type` 的页面显示第一个开启了 `enable` 的评论系统 (见 "每个页面一个评论系统"). Valine 已移除, 请将其 `enable` 改为用 `type` 设置其他评论系统 (见 "关于评论系统"). 前置参数中的配置项使用 ID `loveit-deprecated-front-matter-comment-<name>-enable` 警告. |
+| `params.search.type = "lunr"` | 0.4.3 | 0.5.0 | 将其改为 `"fuse"`: Lunr.js 已移除, 该配置已改用 Fuse.js 搜索同一个 `index.json`. 继承的类型是默认的 Fuse.js 时也可以直接删除; 否则语言级配置删除后会改用网站级的 `type`. 也可以改用 `"algolia"` 或 `"pagefind"`. |
+| `params.page.authorLink`, 前置参数中的 `authorLink` | 0.4.3 | 0.5.0 | 改为在 `params.authors` 中添加该作者及其 `link`, 例如 `params.authors.alice.link`, 并在前置参数中设置 `author: alice`. 该 `link` 相对于 `baseURL` 而不是页面解析: 相对于页面的 `authorLink` (例如 `profile/`) 请改写为相对于网站根目录且不以斜杠开头的路径 (例如 `posts/example/profile/`), 以保留 `baseURL` 的路径, 或者 URL. 在此之前, `authorLink` 仍是页面唯一作者的链接, 相对于页面解析; 设置了 `authors` 的页面会忽略它. 前置参数中的配置项使用 ID `loveit-deprecated-front-matter-authorlink` 警告. |
+| `params.page.authorAvatar`, 前置参数中的 `authorAvatar` | 0.4.3 | 0.5.0 | 改为在 `params.authors` 中添加该作者及其 `avatar`, 例如 `params.authors.alice.avatar`, 并在前置参数中设置 `author: alice`. 该 `avatar` 不会在页面资源中查找: 请将页面包中的头像移到 `assets/` 或 `static/` 下并写其路径, 或者使用 URL. 在此之前, 前置参数中的 `authorAvatar` 仍是页面唯一作者的头像; 设置了 `authors` 的页面会忽略它, 它在网站配置中不起作用. 前置参数中的配置项使用 ID `loveit-deprecated-front-matter-authoravatar` 警告. |
+
+---
+
+> 阅读原始文档: [https://hugoloveit.com/zh-cn/theme-documentation-basics/](https://hugoloveit.com/zh-cn/theme-documentation-basics/)
+

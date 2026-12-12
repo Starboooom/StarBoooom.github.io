@@ -1,0 +1,8 @@
+{{- /* Crawlers may crawl every page, also outside the production environment, so that they read the robots meta tags */ -}}
+{{- /* that keep the pages out of search results. In production, the sitemap at the baseURL is linked. */ -}}
+User-agent: *
+Disallow:
+{{- if hugo.IsProduction }}
+
+Sitemap: {{ .Sitemap.Filename | absURL }}
+{{- end }}

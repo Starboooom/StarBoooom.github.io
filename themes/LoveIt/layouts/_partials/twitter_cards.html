@@ -1,0 +1,23 @@
+{{- /*
+    Overrides Hugo's embedded Twitter Cards template so twitter:image matches og:image
+    (see function/social-images.html).
+*/ -}}
+{{- with partial "function/social-images.html" . }}
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ (index . 0).url }}">
+{{- else }}
+    <meta name="twitter:card" content="summary">
+{{- end }}
+
+{{- with or .Title .Site.Title .Site.Params.title | plainify }}
+    <meta name="twitter:title" content="{{ . }}">
+{{- end }}
+
+{{- with or .Description .Summary .Site.Params.description | plainify | htmlUnescape }}
+    <meta name="twitter:description" content="{{ trim . "\n\r\t " }}">
+{{- end }}
+
+{{- /* The X account of params.social (or its old Twitter key), as an ID or a map with an "id". */ -}}
+{{- with dict "Site" .Site "Keys" (slice "X" "Twitter") | partial "function/social-id.html" }}
+    <meta name="twitter:site" content="{{ cond (strings.HasPrefix . "@") . (printf "@%s" .) }}">
+{{- end }}
