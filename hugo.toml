@@ -4,23 +4,26 @@ title = "Ethan Jett's Blog"
 theme = "LoveIt"
 defaultContentLanguage = "zh-cn"
 
+[outputs]
+    home = ["HTML", "RSS", "JSON"]
+
 [menu]
     [[menu.main]]
         weight = 1
-        name = "首页"
-        url = "/"
-    [[menu.main]]
-        weight = 2
-        name = "文章"
+        name = "所有文章"
         url = "/posts/"
     [[menu.main]]
-        weight = 3
+        weight = 2
         name = "标签"
         url = "/tags/"
     [[menu.main]]
-        weight = 4
+        weight = 3
         name = "分类"
         url = "/categories/"
+    [[menu.main]]
+        weight = 4
+        name = "文档"
+        url = "/categories/主题文档/"
     [[menu.main]]
         weight = 5
         name = "关于"
@@ -32,7 +35,7 @@ defaultContentLanguage = "zh-cn"
     defaultTheme = "auto"
 
     [params.author]
-        name = "Ethan Jett"
+        name = "ETHAN JETT"
         email = ""
         link = ""
         avatar = ""
@@ -41,7 +44,7 @@ defaultContentLanguage = "zh-cn"
         desktopMode = "fixed"
         mobileMode = "auto"
         [params.header.title]
-            name = "Ethan Jett's Blog"
+            name = "ETHAN JETT's Blog"
             logo = ""
             pre = ""
             post = ""
@@ -52,6 +55,10 @@ defaultContentLanguage = "zh-cn"
 
     [params.page.code]
         lineNos = true
+
+    [params.search]
+        enable = true
+        type = "fuse"
 
 [markup]
     [markup.goldmark]
