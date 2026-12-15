@@ -56,11 +56,28 @@ defaultContentLanguage = "zh-cn"
     [params.page.code]
         lineNos = true
 
+    [params.page.math]
+        enable = true
+        copyTex = true
+        mhchem = true
+
     [params.search]
         enable = true
         type = "fuse"
 
 [markup]
     [markup.goldmark]
+        [markup.goldmark.extensions]
+            definitionList = true
+            footnote = true
+            linkify = true
+            table = true
+            taskList = true
+            typographer = true
+            [markup.goldmark.extensions.passthrough]
+                enable = true
+                [markup.goldmark.extensions.passthrough.delimiters]
+                    block = [["\\[", "\\]"], ["$$", "$$"]]
+                    inline = [["\\(", "\\)"]]
         [markup.goldmark.renderer]
             unsafe = true
