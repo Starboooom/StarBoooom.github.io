@@ -1,8 +1,11 @@
-﻿baseURL = 'https://Starboooom.github.io/'
-locale = 'zh-cn'
+﻿baseURL = "https://Starboooom.github.io/"
+locale = "zh-CN"
 title = "Ethan Jett's Blog"
 theme = "LoveIt"
 defaultContentLanguage = "zh-cn"
+hasCJKLanguage = true
+enableEmoji = true
+enableRobotsTXT = true
 
 [outputs]
     home = ["HTML", "RSS", "JSON"]
