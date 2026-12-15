@@ -71,13 +71,9 @@ defaultContentLanguage = "zh-cn"
             definitionList = true
             footnote = true
             linkify = true
+            strikethrough = true
             table = true
             taskList = true
             typographer = true
-            [markup.goldmark.extensions.passthrough]
-                enable = true
-                [markup.goldmark.extensions.passthrough.delimiters]
-                    block = [["\\[", "\\]"], ["$$", "$$"]]
-                    inline = [["\\(", "\\)"]]
         [markup.goldmark.renderer]
             unsafe = true
