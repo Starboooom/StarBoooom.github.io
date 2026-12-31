@@ -6,6 +6,9 @@ tags: ["English", "Vocabulary", "Numbers", "Calendar"]
 categories: ["English Learning"]
 ---
 
+A quick reference to English numbers, days of the week, months, and seasons, including their common abbreviations.
+
+<!--more-->
 
 
 **Numbers**
